@@ -133,6 +133,8 @@ def get_group(group: str) -> dict:
         "doc": doc.as_dict(),
         "people": people(doc),
         "owner_name": get_fullname(doc.owner),
+        # The owner's address, not their user ID: from Frappe v17 a new user's ID is random
+        "owner_email": frappe.get_cached_value("User", doc.owner, "email"),
         "is_owner": doc.owner == frappe.session.user,
         "can_edit": bool(can_edit),
     }
