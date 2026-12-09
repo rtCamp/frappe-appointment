@@ -306,7 +306,7 @@ class EventOverride(Event):
                         "parent": self.name,
                         "reference_doctype": USER_APPOINTMENT_AVAILABILITY,
                         "reference_docname": member.user,
-                        "email": member.user,
+                        "email": frappe.get_cached_value("User", member.user, "email"),
                         "parenttype": "Event",
                         "parentfield": "event_participants",
                     }
@@ -323,7 +323,7 @@ class EventOverride(Event):
                 "parent": self.name,
                 "reference_doctype": "Google Calendar",
                 "reference_docname": account.name,
-                "email": account.user,
+                "email": frappe.get_cached_value("User", account.user, "email"),
                 "parenttype": "Event",
                 "parentfield": "event_participants",
             }

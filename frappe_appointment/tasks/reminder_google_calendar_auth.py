@@ -18,15 +18,18 @@ def send_reminder_mail():
             "Google Calendar", filters={"enable": 1}, fields=["name", "user", "google_calendar_id"]
         )
         users = list({google_calendar.user for google_calendar in google_calendars})
-        # Matched case-insensitively, as the database matches the names.
-        enabled_users = {
-            user.lower() for user in frappe.get_all("User", filters={"name": ["in", users], "enabled": 1}, pluck="name")
+        # Emails of enabled users, keyed by user ID. Matched case-insensitively, as the database matches the names.
+        enabled_user_emails = {
+            user.name.lower(): user.email
+            for user in frappe.get_all("User", filters={"name": ["in", users], "enabled": 1}, fields=["name", "email"])
         }
 
         for google_calendar in google_calendars:
-            if google_calendar.user.lower() not in enabled_users:
+            email = enabled_user_emails.get(google_calendar.user.lower())
+            if not email:
                 continue
-            if google_calendar.user == google_calendar.google_calendar_id:
+            # The user's primary calendar: its ID is the user's email (see GoogleCalendarOverride.before_save)
+            if email.lower() == (google_calendar.google_calendar_id or "").lower():
                 google_calendar = frappe.get_doc("Google Calendar", google_calendar.name)
                 if not google_calendar_authorized(google_calendar):
                     frappe.db.set_value(
@@ -37,7 +40,7 @@ def send_reminder_mail():
                         google_calendar,
                         args={"google_calendar": google_calendar},
                         email_template=GOOGLE_CALENDAR_AUTH_EMAIL_TEMPLATE,
-                        recipients=[google_calendar.user],
+                        recipients=[email],
                     )
 
             frappe.db.commit()
