@@ -37,8 +37,10 @@ after_install = [
     "frappe_appointment.tasks.import_email_templates.import_email_templates_and_set_default_settings",
 ]
 
+# Fields on doctypes of optional apps (HRMS), created whichever app is installed first.
+after_app_install = "frappe_appointment.setup.install_optional_custom_fields"
+
 after_sync = [
-    "frappe_appointment.tasks.setup_erpnext_fields.setup_erpnext_fields",
     "frappe_appointment.tasks.import_form_tour_google_calendar.import_doc",
 ]
 
@@ -46,7 +48,7 @@ after_sync = [
 # install_property_setters() are idempotent, so they are safe to run on every migrate.
 after_migrate = [
     "frappe_appointment.setup.install",
-    "frappe_appointment.tasks.setup_erpnext_fields.setup_erpnext_fields",
+    "frappe_appointment.setup.install_optional_custom_fields",
     "frappe_appointment.tasks.import_form_tour_google_calendar.import_doc",
 ]
 

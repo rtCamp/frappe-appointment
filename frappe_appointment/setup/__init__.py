@@ -6,6 +6,28 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 MODULE = "Frappe Appointment"
 
+# Fields on doctypes of apps this app works without: {app: {doctype: [field, ...]}}. They are not in
+# custom_fields.json because install() must not fail when the app is absent; see
+# install_optional_custom_fields.
+OPTIONAL_CUSTOM_FIELDS = {
+    "hrms": {
+        "Leave Application": [
+            {
+                "fieldname": "custom_google_calendar_event_id",
+                "fieldtype": "Data",
+                "label": "Google Calendar Event ID",
+                "insert_after": "status",
+                "hidden": 1,
+                "read_only": 1,
+                "no_copy": 1,
+                "permlevel": 2,
+                "translatable": 1,
+                "module": MODULE,
+            }
+        ],
+    },
+}
+
 # Indexes for the queries the app runs most, added on every migrate (migrate_indexes). A list is a
 # composite index, its columns in the order its queries filter on them.
 INDEX_TO_ADD = {
@@ -21,6 +43,16 @@ def install() -> None:
     install_custom_fields()
     install_property_setters()
     migrate_indexes()
+
+
+def install_optional_custom_fields(app_name: str | None = None) -> None:
+    """Install / refresh the fields for optional apps that are installed. Runs on every migrate, and
+    after any app is installed (Frappe passes its name), this one included, so the order the apps
+    are installed in doesn't matter."""
+    installed_apps = frappe.get_installed_apps()
+    for app, custom_fields in OPTIONAL_CUSTOM_FIELDS.items():
+        if app in installed_apps:
+            create_custom_fields(custom_fields, update=True)
 
 
 def install_custom_fields() -> None:
