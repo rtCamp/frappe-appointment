@@ -89,14 +89,17 @@ def get_employee_google_calendar(employee: str):
     if "hrms" not in installed_apps:
         return
 
-    user_email = frappe.db.get_value("Employee", employee, "user_id")
+    user_id = frappe.db.get_value("Employee", employee, "user_id")
 
-    if not user_email:
+    if not user_id:
         return
 
-    google_calendar = frappe.db.get_value(
-        "Google Calendar", {"user": user_email, "google_calendar_id": user_email}, "name"
-    )
+    # The user's primary calendar: its ID is the user's email (see GoogleCalendarOverride.before_save)
+    email = frappe.get_cached_value("User", user_id, "email")
+    if not email:
+        return
+
+    google_calendar = frappe.db.get_value("Google Calendar", {"user": user_id, "google_calendar_id": email}, "name")
 
     if not google_calendar:
         return

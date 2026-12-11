@@ -1,6 +1,7 @@
 from frappe.tests import IntegrationTestCase
 
 from frappe_appointment.overrides.google_calendar_override import GoogleCalendarOverride
+from frappe_appointment.tests import make_test_user
 
 
 class TestGoogleCalendarBeforeSave(IntegrationTestCase):
@@ -13,11 +14,12 @@ class TestGoogleCalendarBeforeSave(IntegrationTestCase):
         doc.custom_is_google_calendar_authorized = None
         return doc
 
-    def test_google_calendar_id_defaults_to_user(self):
-        """20.3 an empty google_calendar_id defaults to the user."""
-        doc = self._doc(google_calendar_id=None, refresh_token="tok")
+    def test_google_calendar_id_defaults_to_user_email(self):
+        """20.3 an empty google_calendar_id defaults to the user's email, not the user ID."""
+        user = make_test_user("fa-cal-user@example.com")
+        doc = self._doc(google_calendar_id=None, refresh_token="tok", user=user.name)
         doc.before_save()
-        self.assertEqual(doc.google_calendar_id, "fa-cal-user@example.com")
+        self.assertEqual(doc.google_calendar_id, user.email)
 
     def test_existing_google_calendar_id_kept(self):
         """20.3 an existing google_calendar_id is left unchanged."""

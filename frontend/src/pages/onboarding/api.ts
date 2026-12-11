@@ -207,6 +207,8 @@ export interface GroupDetail {
   doc: AppointmentGroup;
   people: GroupPerson[];
   owner_name: string;
+  /** The owner's email address; `doc.owner` is their user ID. */
+  owner_email: string | null;
   is_owner: boolean;
   can_edit: boolean;
 }
