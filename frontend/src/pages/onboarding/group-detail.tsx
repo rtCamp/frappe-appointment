@@ -177,8 +177,9 @@ const Alerts = ({ detail, canPickEmail, onSaved }: { detail: GroupDetail; canPic
     if (!on) return save({ send_email_alerts: 0 });
     const fallback = template || (await call.get(DEFAULT_EMAIL_TEMPLATES)).message?.availability || "";
     setTemplate(fallback);
-    setEmail(email || detail.doc.owner);
-    return save({ send_email_alerts: 1, availability_email_template: fallback, email_address_to_send: email || detail.doc.owner });
+    const address = email || detail.owner_email || "";
+    setEmail(address);
+    return save({ send_email_alerts: 1, availability_email_template: fallback, email_address_to_send: address });
   };
 
   const thresholdOk = /^-?\d+$/.test(threshold.trim());
