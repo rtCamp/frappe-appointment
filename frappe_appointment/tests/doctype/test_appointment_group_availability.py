@@ -27,6 +27,7 @@ from frappe_appointment.frappe_appointment.doctype.appointment_group.appointment
 )
 from frappe_appointment.helpers.utils import convert_datetime_to_utc, convert_timezone_to_utc
 from frappe_appointment.tests import (
+    give_different_email,
     google_slot,
     make_appointment_group,
     make_approved_leave,
@@ -461,6 +462,16 @@ class TestMemberLeaveOrHoliday(IntegrationTestCase):
         group = frappe.get_doc("Appointment Group", self.far_holiday_group.name)
         self.assertFalse(is_member_off(group, self.far_holiday_user, datetime.date(2027, 2, 11)))
         self.assertTrue(is_member_off(group, self.far_holiday_user, datetime.date(2027, 2, 10)))
+
+    def test_employee_found_by_email_not_user_id(self):
+        """10.11 the Employee is matched by the member's email, which isn't their user ID on Frappe v17."""
+        email = give_different_email(self, self.leave_user, "fa-leave-changed@example.com")
+        employee = frappe.db.get_value("Employee", {"user_id": self.leave_user})
+        self.addCleanup(frappe.db.set_value, "Employee", employee, "company_email", self.leave_user)
+        frappe.db.set_value("Employee", employee, "company_email", email)
+        group = frappe.get_doc("Appointment Group", self.leave_group.name)
+        self.assertTrue(is_member_off(group, self.leave_user, datetime.date(2027, 2, 2)))
+        self.assertFalse(is_member_off(group, self.leave_user, datetime.date(2027, 2, 4)))
 
     def test_company_email_matches_case_insensitively(self):
         """10.7 an Employee whose company email differs from the member only in case still counts."""

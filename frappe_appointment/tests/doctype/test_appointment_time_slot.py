@@ -12,7 +12,13 @@ from frappe_appointment.frappe_appointment.doctype.appointment_time_slot.appoint
     remove_duplicate_slots,
 )
 from frappe_appointment.helpers.utils import convert_timezone_to_utc
-from frappe_appointment.tests import TIME_SLOT_MODULE, google_slot, make_user_availability, mock_gcal_object
+from frappe_appointment.tests import (
+    TIME_SLOT_MODULE,
+    give_different_email,
+    google_slot,
+    make_user_availability,
+    mock_gcal_object,
+)
 
 SLOT_MEMBER = f"{TIME_SLOT_MODULE}.get_google_calendar_slots_member"
 
@@ -118,6 +124,23 @@ class TestGetGoogleCalendarSlotsMember(IntegrationTestCase):
     def test_no_calendar_returns_none(self):
         """12.5 a member with no linked calendar returns None."""
         self.assertIsNone(get_google_calendar_slots_member("no-uaa@example.com", None, None, None, None))
+
+    def test_self_created_event_matched_by_email_not_user_id(self):
+        """12.5 the creator is compared with the member's email, which isn't their user ID on Frappe v17."""
+        email = give_different_email(self, self.member, "fa-ats-changed@example.com")
+        starttime = convert_timezone_to_utc("2027-01-15T00:00:00", "UTC")
+        endtime = convert_timezone_to_utc("2027-01-15T23:59:59", "UTC")
+        times = {
+            "start": {"dateTime": "2027-01-15T10:00:00", "timeZone": "UTC"},
+            "end": {"dateTime": "2027-01-15T10:30:00", "timeZone": "UTC"},
+        }
+        for creator, busy in ((email, 1), (email.upper(), 1), ("someone-else@example.com", 0), (None, 0)):
+            event = {"creator": {"email": creator}, **times}
+            with self.subTest(creator=creator), mock_gcal_object(TIME_SLOT_MODULE, items=[event]):
+                result = get_google_calendar_slots_member(
+                    self.member, starttime, endtime, get_datetime("2027-01-15"), None
+                )
+                self.assertEqual(len(result), busy)
 
     def test_self_created_event_in_range_kept(self):
         """12.5 a self-created event within the window is kept."""

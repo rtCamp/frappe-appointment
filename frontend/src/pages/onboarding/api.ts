@@ -162,7 +162,9 @@ export const SEARCH_PEOPLE = `${GROUPS_API}.search_people`;
 /** Someone in a group. `availability` is their User Appointment Availability, named after them. */
 export interface GroupPerson {
   availability: string;
+  /** Their user ID, for links and comparisons. Show `email` instead: from Frappe v17 an ID can be random. */
   user: string;
+  email: string | null;
   full_name: string;
   is_mandatory: 0 | 1;
 }
@@ -209,6 +211,7 @@ export interface GroupDetail {
   owner_name: string;
   /** The owner's email address; `doc.owner` is their user ID. */
   owner_email: string | null;
+  organizer_email: string | null;
   is_owner: boolean;
   can_edit: boolean;
 }
@@ -217,6 +220,7 @@ export interface GroupDetail {
 export interface CalendarProblem {
   calendar: string;
   user: string;
+  email: string | null;
   full_name: string;
   is_me: boolean;
 }
@@ -228,7 +232,9 @@ export interface GroupBooking {
   starts_on: string;
   ends_on: string | null;
   status: string;
+  /** Email addresses. */
   guests: string[];
+  /** The members' `availability`. */
   members: string[];
 }
 
@@ -321,6 +327,15 @@ interface Boot {
   user_info?: Record<string, { fullname?: string }>;
   time_zone?: { system?: string; user?: string };
 }
+
+/**
+ * The calendar ID someone typed in, or "" when bookings go to their main calendar. The main calendar's ID is the
+ * user's email, which the server stores when the field is left blank.
+ */
+export const otherCalendarId = (calendar: CalendarInfo | null, email: string) => {
+  const id = calendar?.google_calendar_id ?? "";
+  return id.toLowerCase() === email.toLowerCase() ? "" : id;
+};
 
 /** The logged-in user from the boot data Frappe renders into the page, or null for guests. */
 export const getSessionUser = (): SessionUser | null => {

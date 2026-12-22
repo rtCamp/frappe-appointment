@@ -6,7 +6,7 @@ import { LoaderCircle } from "lucide-react";
 import { Button, Notice } from "./ui";
 import { GoogleConnect } from "./use-google-connect";
 
-const GoogleConnectNotices = ({ user, google }: { user: string; google: GoogleConnect }) => (
+const GoogleConnectNotices = ({ email, google }: { email: string; google: GoogleConnect }) => (
   <>
     {google.waiting && (
       <Notice
@@ -32,7 +32,7 @@ const GoogleConnectNotices = ({ user, google }: { user: string; google: GoogleCo
         }
       >
         {google.manualUrl ? "Your browser blocked the sign-in window, so open it here. " : "A Google window is open. "}
-        Sign in as {user} and allow access. This page updates by itself.
+        Sign in as {email} and allow access. This page updates by itself.
       </Notice>
     )}
 

@@ -69,7 +69,7 @@ def get_google_calendar_slots_member(
     """Fetch the google slots data for given memebr/user
 
     Args:
-    member (str): member email
+    member (str): name of the member's User Appointment Availability
     starttime (datetime): Start time
     endtime (datetime): end time
     date (datetime): date
@@ -82,12 +82,14 @@ def get_google_calendar_slots_member(
     if not member:
         return None
 
-    google_calendar_id = frappe.get_value("User Appointment Availability", member, "google_calendar")
+    availability = frappe.db.get_value(
+        "User Appointment Availability", member, ["google_calendar", "user"], as_dict=True
+    )
 
-    if not google_calendar_id:
+    if not availability or not availability.google_calendar:
         return None
 
-    google_calendar = frappe.get_doc("Google Calendar", google_calendar_id)
+    google_calendar = frappe.get_doc("Google Calendar", availability.google_calendar)
 
     try:
         google_calendar_api_obj, _ = get_google_calendar_object(google_calendar.name)
@@ -134,11 +136,13 @@ def get_google_calendar_slots_member(
 
     events_items = events["items"]
     range_events = []
+    # Google names an event's creator by email, so compare with the member's email, not their user ID
+    member_email = (frappe.get_cached_value("User", availability.user, "email") or "").lower()
 
     for event in events_items:
         try:
-            creator = event.get("creator", {}).get("email")
-            if creator != member:
+            creator = (event.get("creator", {}).get("email") or "").lower()
+            if not creator or creator != member_email:
                 attendees = event.get("attendees", [])
                 filtered_attendees = [attendee for attendee in attendees if attendee.get("self", False)]
 

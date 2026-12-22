@@ -14,6 +14,7 @@ from frappe_appointment.api.onboarding import (
 )
 from frappe_appointment.tests import (
     as_user,
+    give_different_email,
     make_google_calendar,
     make_test_user,
     set_password_field,
@@ -165,6 +166,11 @@ HR_APPS = ("frappe", "erpnext", "hrms", "frappe_appointment")
 
 
 class TestBlocksTimeOff(IntegrationTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        make_test_user(DESK_USER)
+
     def test_needs_erpnext_and_hrms(self):
         """Without both HR apps nothing checks leave or holidays, whatever the user's Employee record."""
         for apps in (["frappe", "frappe_appointment"], ["frappe", "erpnext", "frappe_appointment"]):
@@ -185,6 +191,16 @@ class TestBlocksTimeOff(IntegrationTestCase):
             ):
                 self.assertEqual(blocks_time_off(DESK_USER), found)
                 exists.assert_called_once_with("Employee", {"company_email": DESK_USER})
+
+    def test_employee_looked_up_by_email_not_user_id(self):
+        """The Employee's company email is compared with the user's email, not their user ID."""
+        email = give_different_email(self, DESK_USER, "fa-onb-changed@example.com")
+        with (
+            patch("frappe.get_installed_apps", return_value=HR_APPS),
+            patch.object(frappe.db, "exists", return_value=True) as exists,
+        ):
+            self.assertTrue(blocks_time_off(DESK_USER))
+            exists.assert_called_once_with("Employee", {"company_email": email})
 
 
 PREVIEW_TEMPLATE = "_Test FA Onboarding Preview"
