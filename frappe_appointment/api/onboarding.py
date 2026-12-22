@@ -87,7 +87,8 @@ def blocks_time_off(user: str) -> bool:
     installed_apps = frappe.get_installed_apps()
     if "erpnext" not in installed_apps or "hrms" not in installed_apps:
         return False
-    return bool(frappe.db.exists("Employee", {"company_email": user}))
+    email = frappe.get_cached_value("User", user, "email")
+    return bool(email and frappe.db.exists("Employee", {"company_email": email}))
 
 
 SAMPLE_GUEST = "Ananya Sharma"

@@ -4,7 +4,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from frappe_appointment.tasks.reminder_google_calendar_auth import google_calendar_authorized, send_reminder_mail
-from frappe_appointment.tests import make_google_calendar
+from frappe_appointment.tests import give_different_email, make_google_calendar
 
 RG = "frappe_appointment.tasks.reminder_google_calendar_auth"
 
@@ -94,6 +94,18 @@ class TestSendReminderMail(IntegrationTestCase):
         _, recipients = self._run()
         self.assertIn(self.lapsed_user, recipients)
         self.assertFalse(self._is_authorized(self.lapsed_calendar))
+
+    def test_reminder_goes_to_the_email_not_the_user_id(self):
+        """25.7 the user's own calendar is recognised by their email, and the reminder is sent to it."""
+        email = give_different_email(self, self.lapsed_user, "fa-rem-changed@example.com")
+        self.addCleanup(
+            frappe.db.set_value, "Google Calendar", self.lapsed_calendar, "google_calendar_id", self.lapsed_user
+        )
+        frappe.db.set_value("Google Calendar", self.lapsed_calendar, "google_calendar_id", email)
+        checked, recipients = self._run()
+        self.assertIn(self.lapsed_calendar, checked)
+        self.assertIn(email, recipients)
+        self.assertNotIn(self.lapsed_user, recipients)
 
     def test_authorized_calendar_is_left_alone(self):
         """25.7 a calendar that passes the token check gets no reminder and keeps its flag."""

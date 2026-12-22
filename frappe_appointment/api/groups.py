@@ -25,6 +25,7 @@ def people(group) -> list[dict]:
             {
                 "availability": member.user,
                 "user": user,
+                "email": frappe.get_cached_value("User", user, "email"),
                 "full_name": get_fullname(user),
                 "is_mandatory": member.is_mandatory,
             }
@@ -36,6 +37,8 @@ def bookings_i_am_in(group_name: str) -> list[str]:
     """The group's bookings the current user takes part in: as a participant by email, or as a member
     through their User Appointment Availability."""
     user = frappe.session.user
+    # Participants are stored by email address, which isn't the user ID for users created on Frappe v17
+    my_email = (frappe.get_cached_value("User", user, "email") or "").lower()
     my_availability = frappe.db.get_value(USER_APPOINTMENT_AVAILABILITY, {"user": user}, "name")
 
     group_events = frappe.get_all("Event", filters={"custom_appointment_group": group_name}, pluck="name")
@@ -49,7 +52,7 @@ def bookings_i_am_in(group_name: str) -> list[str]:
     )
     event_names = []
     for participant in participants:
-        is_me = participant.email == user
+        is_me = bool(my_email) and (participant.email or "").lower() == my_email
         is_my_availability = (
             my_availability
             and participant.reference_doctype == USER_APPOINTMENT_AVAILABILITY
@@ -133,6 +136,11 @@ def get_group(group: str) -> dict:
         "doc": doc.as_dict(),
         "people": people(doc),
         "owner_name": get_fullname(doc.owner),
+        # The owner's address, not their user ID: from Frappe v17 a new user's ID is random
+        "owner_email": frappe.get_cached_value("User", doc.owner, "email"),
+        "organizer_email": frappe.get_cached_value("User", doc.event_organizer, "email")
+        if doc.event_organizer
+        else None,
         "is_owner": doc.owner == frappe.session.user,
         "can_edit": bool(can_edit),
     }
@@ -158,14 +166,21 @@ def get_calendar_problems(group: str) -> list[dict]:
             continue
         user = frappe.db.get_value("Google Calendar", calendar, "user")
         problems.append(
-            {"calendar": calendar, "user": user, "full_name": get_fullname(user), "is_me": user == frappe.session.user}
+            {
+                "calendar": calendar,
+                "user": user,
+                "email": frappe.get_cached_value("User", user, "email"),
+                "full_name": get_fullname(user),
+                "is_me": user == frappe.session.user,
+            }
         )
     return problems
 
 
 @frappe.whitelist()
 def get_group_bookings(group: str, past: bool = False) -> list[dict]:
-    """Bookings made through a group, with their guests and members. Every group booking records its
+    """Bookings made through a group, with their guests' emails and their members (as User Appointment
+    Availability names, like the group's own members). Every group booking records its
     group in custom_appointment_group, so older bookings and Careers ones are included. Editors see all of
     them, members only the ones they take part in."""
     only_desk_users()
@@ -196,13 +211,13 @@ def get_group_bookings(group: str, past: bool = False) -> list[dict]:
         participants = frappe.get_all(
             "Event Participants",
             filters={"parent": event.name, "parenttype": "Event"},
-            fields=["email", "reference_doctype"],
+            fields=["email", "reference_doctype", "reference_docname"],
         )
         guests = []
         members = []
         for participant in participants:
             if participant.reference_doctype == USER_APPOINTMENT_AVAILABILITY:
-                members.append(participant.email)
+                members.append(participant.reference_docname)
             elif participant.email:
                 guests.append(participant.email)
         event["guests"] = guests
@@ -224,13 +239,20 @@ def search_people(txt: str = "") -> list[dict]:
     users = frappe.get_all(
         "User",
         filters={"name": ["in", users_with_appointments], "enabled": 1},
-        or_filters={"name": ["like", search], "full_name": ["like", search]},
-        fields=["name"],
+        or_filters={"name": ["like", search], "email": ["like", search], "full_name": ["like", search]},
+        fields=["name", "email"],
         order_by="full_name asc",
         limit_page_length=20,
     )
 
     result = []
     for user in users:
-        result.append({"availability": user.name, "user": user.name, "full_name": get_fullname(user.name)})
+        result.append(
+            {
+                "availability": user.name,
+                "user": user.name,
+                "email": user.email,
+                "full_name": get_fullname(user.name),
+            }
+        )
     return result

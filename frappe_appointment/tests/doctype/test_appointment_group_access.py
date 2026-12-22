@@ -21,6 +21,7 @@ from frappe_appointment.tasks.verify_availability import update_availability_sta
 from frappe_appointment.tests import (
     EVENT_OVERRIDE,
     as_user,
+    give_different_email,
     make_email_template,
     make_google_calendar,
     make_test_user,
@@ -394,6 +395,35 @@ class TestGroupsApi(GroupAccessCase):
                     if summary["name"] == group.name:
                         upcoming = summary["upcoming"]
                 self.assertEqual(upcoming, len(subjects))
+
+    def test_bookings_and_search_use_the_email_not_the_user_id(self):
+        """On Frappe v17 a new user's ID isn't their email. Someone in a booking by email alone (the person
+        whose calendar it's made in) still sees it, and searching for their email finds them."""
+        email = give_different_email(self, MEMBER, "fa-grp-changed@example.com")
+        group = self.make_group("FA Grp By Email")
+        by_calendar = {"reference_doctype": "Google Calendar", "reference_docname": self.member_calendar}
+        insert_booking(group.name, "FA Grp in my calendar", [{"email": email, **by_calendar}])
+        insert_booking(group.name, "FA Grp not mine", [{"email": "karan@example.com"}])
+
+        with as_user(MEMBER):
+            self.assertEqual([b.subject for b in get_group_bookings(group.name)], ["FA Grp in my calendar"])
+        with as_user(OWNER):
+            found = search_people("fa-grp-changed@")
+            self.assertEqual([(p["user"], p["email"]) for p in found], [(MEMBER, email)])
+
+    def test_group_details_give_emails_and_match_members_by_availability(self):
+        """The group page shows emails, never user IDs, and finds a booking's members by their availability."""
+        owner_email = give_different_email(self, OWNER, "fa-grp-owner-changed@example.com")
+        member_email = give_different_email(self, MEMBER, "fa-grp-changed@example.com")
+        group = self.make_group("FA Grp Emails")
+        insert_booking(group.name, "FA Grp Emails booking", [{**member_participant(MEMBER), "email": member_email}])
+
+        with as_user(OWNER):
+            detail = get_group(group.name)
+            booking = get_group_bookings(group.name)[0]
+        self.assertEqual((detail["owner_email"], detail["organizer_email"]), (owner_email, owner_email))
+        self.assertEqual({p["user"]: p["email"] for p in detail["people"]}, {OWNER: owner_email, MEMBER: member_email})
+        self.assertEqual(booking.members, [MEMBER])
 
     def test_search_people_lists_only_people_with_appointments(self):
         with as_user(OWNER):

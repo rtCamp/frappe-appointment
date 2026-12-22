@@ -52,7 +52,7 @@ let nextKey = 0;
 const row = (title: string, seconds: number, saved?: MeetingType): TypeRow => ({ key: ++nextKey, title, length: savedLength(seconds), saved });
 
 const BookingStep = ({
-  user,
+  email,
   fullName,
   calendar,
   availability,
@@ -60,7 +60,7 @@ const BookingStep = ({
   onSaved,
   onBack,
 }: {
-  user: string;
+  email: string;
   fullName: string;
   calendar: CalendarInfo;
   availability: Availability;
@@ -71,14 +71,14 @@ const BookingStep = ({
   const { call, db } = useContext(FrappeContext) as FrappeConfig;
   const savedSlug = availability.slug ?? "";
 
-  const [slug, setSlug] = useState(savedSlug || slugify(fullName) || slugify(user.split("@")[0]));
+  const [slug, setSlug] = useState(savedSlug || slugify(fullName) || slugify(email.split("@")[0]));
   const slugCheck = useSlugCheck(slug, savedSlug);
 
   const savedProvider = savedProviderOf(availability);
   const providers = providersFor(zoomReady, savedProvider);
   const [provider, setProvider] = useState<Provider>(savedProvider);
   const [meetingLink, setMeetingLink] = useState(availability.meeting_link ?? "");
-  const [zoomEmail, setZoomEmail] = useState(calendar.custom_zoom_user_email || user);
+  const [zoomEmail, setZoomEmail] = useState(calendar.custom_zoom_user_email || email);
 
   const [types, setTypes] = useState<TypeRow[]>(() =>
     availability.available_durations.length

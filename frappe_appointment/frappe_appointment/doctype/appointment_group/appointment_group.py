@@ -1018,14 +1018,30 @@ def get_mandatory_member_time_off(appointment_group: object, date: datetime.date
 
     # Emails and names are keyed lowercased, as the database matches them case-insensitively. Rows it
     # matches by accents or trailing spaces alone don't belong to these employees and are skipped.
-    employees = {}
+    members_by_email = {}
     if members:
+        availability = frappe.qb.DocType(USER_APPOINTMENT_AVAILABILITY)
+        user = frappe.qb.DocType("User")
+        for member in (
+            frappe.qb.from_(availability)
+            .join(user)
+            .on(user.name == availability.user)
+            .select(availability.name, user.email)
+            .where(availability.name.isin(members))
+        ).run(as_dict=True):
+            if member.email:
+                members_by_email[member.email.lower()] = member.name.lower()
+
+    # An Employee is matched by the member's email, which isn't their user ID for users created on Frappe v17.
+    employees = {}
+    if members_by_email:
         for employee in frappe.get_all(
             "Employee",
-            filters={"company_email": ["in", members]},
+            filters={"company_email": ["in", list(members_by_email)]},
             fields=["name", "company_email", "holiday_list"],
         ):
-            employees.setdefault(employee.company_email.lower(), employee)
+            if member := members_by_email.get(employee.company_email.lower()):
+                employees.setdefault(member, employee)
 
     days_off = {employee.name.lower(): set() for employee in employees.values()}
 
