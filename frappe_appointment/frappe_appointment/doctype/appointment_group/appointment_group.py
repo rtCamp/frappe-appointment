@@ -1018,7 +1018,7 @@ def get_mandatory_member_time_off(appointment_group: object, date: datetime.date
 
     # Emails and names are keyed lowercased, as the database matches them case-insensitively. Rows it
     # matches by accents or trailing spaces alone don't belong to these employees and are skipped.
-    members_by_email = {}
+    members_by_user, members_by_email = {}, {}
     if members:
         availability = frappe.qb.DocType(USER_APPOINTMENT_AVAILABILITY)
         user = frappe.qb.DocType("User")
@@ -1026,22 +1026,32 @@ def get_mandatory_member_time_off(appointment_group: object, date: datetime.date
             frappe.qb.from_(availability)
             .join(user)
             .on(user.name == availability.user)
-            .select(availability.name, user.email)
+            .select(availability.name, availability.user, user.email)
             .where(availability.name.isin(members))
         ).run(as_dict=True):
+            members_by_user[member.user.lower()] = member.name.lower()
             if member.email:
                 members_by_email[member.email.lower()] = member.name.lower()
 
-    # An Employee is matched by the member's email, which isn't their user ID for users created on Frappe v17.
+    # An Employee is matched by its linked user, or else by company email, which can be blank or an old address.
     employees = {}
-    if members_by_email:
-        for employee in frappe.get_all(
+    if members_by_user:
+        matches = frappe.get_all(
             "Employee",
-            filters={"company_email": ["in", list(members_by_email)]},
-            fields=["name", "company_email", "holiday_list"],
-        ):
-            if member := members_by_email.get(employee.company_email.lower()):
-                employees.setdefault(member, employee)
+            or_filters={
+                "user_id": ["in", list(members_by_user)],
+                "company_email": ["in", list(members_by_email)],
+            },
+            fields=["name", "user_id", "company_email", "holiday_list", "status"],
+        )
+        # Someone who left and rejoined can have two Employees: the active one counts, however it's matched.
+        active = [employee for employee in matches if employee.status == "Active"]
+        inactive = [employee for employee in matches if employee.status != "Active"]
+        for group in (active, inactive):
+            for members_by_value, fieldname in ((members_by_user, "user_id"), (members_by_email, "company_email")):
+                for employee in group:
+                    if member := members_by_value.get((employee[fieldname] or "").lower()):
+                        employees.setdefault(member, employee)
 
     days_off = {employee.name.lower(): set() for employee in employees.values()}
 

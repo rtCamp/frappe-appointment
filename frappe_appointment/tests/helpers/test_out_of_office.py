@@ -33,6 +33,15 @@ class TestGetEmployeeGoogleCalendar(IntegrationTestCase):
         with mock_gcal_object(OUT_OF_OFFICE, account=gcal) as (service, _):
             self.assertEqual(get_employee_google_calendar(emp.name), service)
 
+    def test_calendar_found_after_an_email_change(self):
+        """21.4 a calendar still under the older email that is the user's ID is found once their email changes."""
+        user = "test_fa_ooo_old@example.com"
+        emp = make_employee(user)
+        gcal = make_google_calendar(user, calendar_name="GCal OOO Old")
+        give_different_email(self, user, "fa-ooo-new@example.com")
+        with mock_gcal_object(OUT_OF_OFFICE, account=gcal) as (service, _):
+            self.assertEqual(get_employee_google_calendar(emp.name), service)
+
     def test_push_disabled_returns_none(self):
         """21.4 a calendar with push_to_google_calendar disabled returns None."""
         user = "test_fa_ooo_nopush@example.com"

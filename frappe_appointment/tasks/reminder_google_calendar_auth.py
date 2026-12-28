@@ -28,8 +28,10 @@ def send_reminder_mail():
             email = enabled_user_emails.get(google_calendar.user.lower())
             if not email:
                 continue
-            # The user's primary calendar: its ID is the user's email (see GoogleCalendarOverride.before_save)
-            if email.lower() == (google_calendar.google_calendar_id or "").lower():
+            # The user's primary calendar: its ID is the user's email (see GoogleCalendarOverride.before_save), or
+            # their user ID if that is an older email they have since changed
+            own_ids = (email.lower(), google_calendar.user.lower())
+            if (google_calendar.google_calendar_id or "").lower() in own_ids:
                 google_calendar = frappe.get_doc("Google Calendar", google_calendar.name)
                 if not google_calendar_authorized(google_calendar):
                     frappe.db.set_value(

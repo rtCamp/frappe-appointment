@@ -34,12 +34,16 @@ def people(group) -> list[dict]:
 
 
 def bookings_i_am_in(group_name: str) -> list[str]:
-    """The group's bookings the current user takes part in: as a participant by email, or as a member
-    through their User Appointment Availability."""
+    """The group's bookings the current user takes part in: as a participant by email, as a member through
+    their User Appointment Availability, or because they're made in their Google Calendar."""
     user = frappe.session.user
     # Participants are stored by email address, which isn't the user ID for users created on Frappe v17
     my_email = (frappe.get_cached_value("User", user, "email") or "").lower()
-    my_availability = frappe.db.get_value(USER_APPOINTMENT_AVAILABILITY, {"user": user}, "name")
+    # A booking keeps the email it was made with, so also match records of mine, which survive an email change
+    my_records = set()
+    for doctype in (USER_APPOINTMENT_AVAILABILITY, "Google Calendar"):
+        for name in frappe.get_all(doctype, filters={"user": user}, pluck="name"):
+            my_records.add((doctype, name))
 
     group_events = frappe.get_all("Event", filters={"custom_appointment_group": group_name}, pluck="name")
     if not group_events:
@@ -53,12 +57,8 @@ def bookings_i_am_in(group_name: str) -> list[str]:
     event_names = []
     for participant in participants:
         is_me = bool(my_email) and (participant.email or "").lower() == my_email
-        is_my_availability = (
-            my_availability
-            and participant.reference_doctype == USER_APPOINTMENT_AVAILABILITY
-            and participant.reference_docname == my_availability
-        )
-        if (is_me or is_my_availability) and participant.parent not in event_names:
+        is_my_record = (participant.reference_doctype, participant.reference_docname) in my_records
+        if (is_me or is_my_record) and participant.parent not in event_names:
             event_names.append(participant.parent)
     return event_names
 

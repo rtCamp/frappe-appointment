@@ -107,6 +107,15 @@ class TestSendReminderMail(IntegrationTestCase):
         self.assertIn(email, recipients)
         self.assertNotIn(self.lapsed_user, recipients)
 
+    def test_calendar_under_the_older_email_is_still_checked(self):
+        """25.7 after an email change, a calendar still under the older email (the user ID) is checked, and the
+        reminder goes to the new email."""
+        email = give_different_email(self, self.lapsed_user, "fa-rem-new@example.com")
+        checked, recipients = self._run()
+        self.assertIn(self.lapsed_calendar, checked)
+        self.assertNotIn(self.shared_calendar, checked)
+        self.assertIn(email, recipients)
+
     def test_authorized_calendar_is_left_alone(self):
         """25.7 a calendar that passes the token check gets no reminder and keeps its flag."""
         checked, recipients = self._run()

@@ -82,13 +82,16 @@ def blocks_time_off(user: str) -> bool:
     """Approved leave and holidays block the user's booking days.
 
     Same conditions as is_member_off: ERPNext and HRMS installed, and an
-    Employee whose company email is the user's.
+    Employee linked to the user or with their email as its company email.
     """
     installed_apps = frappe.get_installed_apps()
     if "erpnext" not in installed_apps or "hrms" not in installed_apps:
         return False
     email = frappe.get_cached_value("User", user, "email")
-    return bool(email and frappe.db.exists("Employee", {"company_email": email}))
+    return bool(
+        frappe.db.exists("Employee", {"user_id": user})
+        or (email and frappe.db.exists("Employee", {"company_email": email}))
+    )
 
 
 SAMPLE_GUEST = "Ananya Sharma"

@@ -404,9 +404,16 @@ class TestGroupsApi(GroupAccessCase):
         by_calendar = {"reference_doctype": "Google Calendar", "reference_docname": self.member_calendar}
         insert_booking(group.name, "FA Grp in my calendar", [{"email": email, **by_calendar}])
         insert_booking(group.name, "FA Grp not mine", [{"email": "karan@example.com"}])
+        other_calendar = {"reference_doctype": "Google Calendar", "reference_docname": self.owner_calendar}
+        insert_booking(group.name, "FA Grp in the owner's calendar", [{"email": OWNER, **other_calendar}])
 
         with as_user(MEMBER):
             self.assertEqual([b.subject for b in get_group_bookings(group.name)], ["FA Grp in my calendar"])
+        # The booking keeps the email it was made with, and they still see it after their email changes again.
+        give_different_email(self, MEMBER, "fa-grp-changed-again@example.com")
+        with as_user(MEMBER):
+            self.assertEqual([b.subject for b in get_group_bookings(group.name)], ["FA Grp in my calendar"])
+        frappe.db.set_value("User", MEMBER, "email", email)
         with as_user(OWNER):
             found = search_people("fa-grp-changed@")
             self.assertEqual([(p["user"], p["email"]) for p in found], [(MEMBER, email)])

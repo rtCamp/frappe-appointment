@@ -463,12 +463,52 @@ class TestMemberLeaveOrHoliday(IntegrationTestCase):
         self.assertFalse(is_member_off(group, self.far_holiday_user, datetime.date(2027, 2, 11)))
         self.assertTrue(is_member_off(group, self.far_holiday_user, datetime.date(2027, 2, 10)))
 
-    def test_employee_found_by_email_not_user_id(self):
-        """10.11 the Employee is matched by the member's email, which isn't their user ID on Frappe v17."""
-        email = give_different_email(self, self.leave_user, "fa-leave-changed@example.com")
+    def test_employee_found_by_linked_user(self):
+        """10.12 the Employee linked to the member counts even if its company email is an old address or blank."""
+        give_different_email(self, self.leave_user, "fa-leave-new@example.com")
         employee = frappe.db.get_value("Employee", {"user_id": self.leave_user})
         self.addCleanup(frappe.db.set_value, "Employee", employee, "company_email", self.leave_user)
-        frappe.db.set_value("Employee", employee, "company_email", email)
+        for company_email in (self.leave_user, None):
+            with self.subTest(company_email=company_email):
+                frappe.db.set_value("Employee", employee, "company_email", company_email)
+                group = frappe.get_doc("Appointment Group", self.leave_group.name)
+                self.assertTrue(is_member_off(group, self.leave_user, datetime.date(2027, 2, 2)))
+                self.assertFalse(is_member_off(group, self.leave_user, datetime.date(2027, 2, 4)))
+
+    def test_active_employee_is_preferred(self):
+        """10.13 for someone who left and rejoined, the active Employee's leave counts, whichever is newer."""
+        user = "test_fa_rejoined@example.com"
+        make_user_availability(user, slug="fa-rejoined")
+        first = make_employee(user).name
+        frappe.db.set_value("Employee", first, "company_email", None)
+        second = make_employee(user).name
+        frappe.db.set_value("Employee", first, "company_email", user)
+        self.assertNotEqual(first, second)
+        make_approved_leave(first, "2027-02-02", "2027-02-02")
+        make_approved_leave(second, "2027-02-03", "2027-02-03")
+        saved = make_appointment_group("FA Rejoined Grp", members=[user])
+        for active, left, day_off, day_on in ((first, second, 2, 3), (second, first, 3, 2)):
+            with self.subTest(active=active):
+                frappe.db.set_value("Employee", active, "status", "Active")
+                frappe.db.set_value("Employee", left, "status", "Left")
+                group = frappe.get_doc("Appointment Group", saved.name)
+                self.assertTrue(is_member_off(group, user, datetime.date(2027, 2, day_off)))
+                self.assertFalse(is_member_off(group, user, datetime.date(2027, 2, day_on)))
+
+        # The active one counts even if only the one that left is linked to the user.
+        frappe.db.set_value("Employee", second, {"user_id": None, "company_email": user})
+        group = frappe.get_doc("Appointment Group", saved.name)
+        self.assertTrue(is_member_off(group, user, datetime.date(2027, 2, 3)))
+        self.assertFalse(is_member_off(group, user, datetime.date(2027, 2, 2)))
+
+    def test_employee_found_by_email_without_linked_user(self):
+        """10.11 an Employee with no linked user is matched by the member's email, not their user ID."""
+        email = give_different_email(self, self.leave_user, "fa-leave-changed@example.com")
+        employee = frappe.db.get_value("Employee", {"user_id": self.leave_user})
+        self.addCleanup(
+            frappe.db.set_value, "Employee", employee, {"company_email": self.leave_user, "user_id": self.leave_user}
+        )
+        frappe.db.set_value("Employee", employee, {"company_email": email, "user_id": None})
         group = frappe.get_doc("Appointment Group", self.leave_group.name)
         self.assertTrue(is_member_off(group, self.leave_user, datetime.date(2027, 2, 2)))
         self.assertFalse(is_member_off(group, self.leave_user, datetime.date(2027, 2, 4)))

@@ -1,6 +1,7 @@
 from datetime import datetime
 from unittest.mock import patch
 
+import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_datetime
 
@@ -136,6 +137,24 @@ class TestGetGoogleCalendarSlotsMember(IntegrationTestCase):
         }
         for creator, busy in ((email, 1), (email.upper(), 1), ("someone-else@example.com", 0), (None, 0)):
             event = {"creator": {"email": creator}, **times}
+            with self.subTest(creator=creator), mock_gcal_object(TIME_SLOT_MODULE, items=[event]):
+                result = get_google_calendar_slots_member(
+                    self.member, starttime, endtime, get_datetime("2027-01-15"), None
+                )
+                self.assertEqual(len(result), busy)
+
+    def test_creator_matches_the_calendar_after_an_email_change(self):
+        """12.5 the member's own events count when their email changed but their Google account didn't. The
+        availability's name, the email and the calendar's ID all differ here."""
+        email = give_different_email(self, self.member, "fa-ats-new@example.com")
+        calendar = frappe.db.get_value("User Appointment Availability", self.member, "google_calendar")
+        google_account = "FA-ats-google@example.com"
+        self.addCleanup(frappe.db.set_value, "Google Calendar", calendar, "google_calendar_id", self.member)
+        frappe.db.set_value("Google Calendar", calendar, "google_calendar_id", google_account)
+        starttime = convert_timezone_to_utc("2027-01-15T00:00:00", "UTC")
+        endtime = convert_timezone_to_utc("2027-01-15T23:59:59", "UTC")
+        for creator, busy in ((google_account.lower(), 1), (email, 1), ("someone-else@example.com", 0)):
+            event = {"creator": {"email": creator}, **google_slot("2027-01-15T10:00:00", "2027-01-15T10:30:00")}
             with self.subTest(creator=creator), mock_gcal_object(TIME_SLOT_MODULE, items=[event]):
                 result = get_google_calendar_slots_member(
                     self.member, starttime, endtime, get_datetime("2027-01-15"), None

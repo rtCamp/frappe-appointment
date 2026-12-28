@@ -94,12 +94,14 @@ def get_employee_google_calendar(employee: str):
     if not user_id:
         return
 
-    # The user's primary calendar: its ID is the user's email (see GoogleCalendarOverride.before_save)
-    email = frappe.get_cached_value("User", user_id, "email")
-    if not email:
-        return
-
-    google_calendar = frappe.db.get_value("Google Calendar", {"user": user_id, "google_calendar_id": email}, "name")
+    # The user's primary calendar: its ID is the user's email (see GoogleCalendarOverride.before_save), or their
+    # user ID if that is an older email they have since changed
+    google_calendar = None
+    for calendar_id in (frappe.get_cached_value("User", user_id, "email"), user_id):
+        if calendar_id and not google_calendar:
+            google_calendar = frappe.db.get_value(
+                "Google Calendar", {"user": user_id, "google_calendar_id": calendar_id}, "name"
+            )
 
     if not google_calendar:
         return

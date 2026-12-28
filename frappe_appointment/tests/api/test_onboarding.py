@@ -182,25 +182,21 @@ class TestBlocksTimeOff(IntegrationTestCase):
                 self.assertFalse(blocks_time_off(DESK_USER))
 
     def test_needs_an_employee(self):
-        """With the HR apps, it depends on an Employee with the user's company email."""
-        for found in (True, False):
-            with (
-                self.subTest(employee=found),
-                patch("frappe.get_installed_apps", return_value=HR_APPS),
-                patch.object(frappe.db, "exists", return_value=found) as exists,
-            ):
-                self.assertEqual(blocks_time_off(DESK_USER), found)
-                exists.assert_called_once_with("Employee", {"company_email": DESK_USER})
-
-    def test_employee_looked_up_by_email_not_user_id(self):
-        """The Employee's company email is compared with the user's email, not their user ID."""
+        """With the HR apps, it depends on an Employee linked to the user or with their email, not their user
+        ID, as its company email."""
         email = give_different_email(self, DESK_USER, "fa-onb-changed@example.com")
-        with (
-            patch("frappe.get_installed_apps", return_value=HR_APPS),
-            patch.object(frappe.db, "exists", return_value=True) as exists,
+        for employee, blocks in (
+            ({"user_id": DESK_USER}, True),
+            ({"company_email": email}, True),
+            ({"company_email": DESK_USER}, False),
+            (None, False),
         ):
-            self.assertTrue(blocks_time_off(DESK_USER))
-            exists.assert_called_once_with("Employee", {"company_email": email})
+            with (
+                self.subTest(employee=employee),
+                patch("frappe.get_installed_apps", return_value=HR_APPS),
+                patch.object(frappe.db, "exists", side_effect=lambda doctype, filters: filters == employee),
+            ):
+                self.assertEqual(blocks_time_off(DESK_USER), blocks)
 
 
 PREVIEW_TEMPLATE = "_Test FA Onboarding Preview"

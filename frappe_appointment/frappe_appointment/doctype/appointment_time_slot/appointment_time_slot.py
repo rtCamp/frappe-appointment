@@ -136,13 +136,15 @@ def get_google_calendar_slots_member(
 
     events_items = events["items"]
     range_events = []
-    # Google names an event's creator by email, so compare with the member's email, not their user ID
-    member_email = (frappe.get_cached_value("User", availability.user, "email") or "").lower()
+    # Google names an event's creator by the account's email. That's the member's email, or the calendar's ID
+    # when the member's email has changed since but their Google account hasn't.
+    member_email = frappe.get_cached_value("User", availability.user, "email")
+    own_emails = {email.lower() for email in (member_email, google_calendar.google_calendar_id) if email}
 
     for event in events_items:
         try:
             creator = (event.get("creator", {}).get("email") or "").lower()
-            if not creator or creator != member_email:
+            if creator not in own_emails:
                 attendees = event.get("attendees", [])
                 filtered_attendees = [attendee for attendee in attendees if attendee.get("self", False)]
 
