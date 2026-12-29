@@ -7,14 +7,14 @@ import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const OtherCalendar = ({
-  user,
+  email,
   value,
   onChange,
   open,
   onToggle,
   action,
 }: {
-  user: string;
+  email: string;
   value: string;
   onChange: (value: string) => void;
   open: boolean;
@@ -43,7 +43,7 @@ const OtherCalendar = ({
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={user}
+          placeholder={email}
           autoComplete="off"
           spellCheck={false}
           className="h-7 px-2 rounded-lg border border-transparent bg-surface-gray-2 text-es-base text-ink-gray-8 placeholder:text-ink-gray-4 hover:bg-surface-gray-3 focus:outline-none focus:bg-surface-base focus:border-outline-gray-4 focus:shadow-es-focus"

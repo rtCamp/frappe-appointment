@@ -268,6 +268,7 @@ const Setup = ({
           <CalendarStep
             key={calendar?.name ?? "new"}
             user={user.name}
+            email={user.email}
             calendar={calendar}
             onChanged={load}
             onContinue={() => setView(1)}
@@ -292,7 +293,7 @@ const Setup = ({
         )}
         {step === 2 && calendar && availability && (
           <BookingStep
-            user={user.name}
+            email={user.email}
             fullName={user.fullName}
             calendar={calendar}
             availability={availability}

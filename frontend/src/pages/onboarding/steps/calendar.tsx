@@ -5,7 +5,7 @@ import { useContext, useState } from "react";
 import { CalendarDays, LoaderCircle } from "lucide-react";
 import { FrappeConfig, FrappeContext } from "frappe-react-sdk";
 
-import { CalendarInfo, GOOGLE_CALENDAR, errorText, isConnected } from "../api";
+import { CalendarInfo, GOOGLE_CALENDAR, errorText, isConnected, otherCalendarId } from "../api";
 import GoogleConnectNotices from "../google-connect-notices";
 import OtherCalendar from "../other-calendar";
 import { Button, Pill, StepHeader, Switch } from "../ui";
@@ -13,11 +13,13 @@ import { useGoogleConnect } from "../use-google-connect";
 
 const CalendarStep = ({
   user,
+  email,
   calendar,
   onChanged,
   onContinue,
 }: {
   user: string;
+  email: string;
   calendar: CalendarInfo | null;
   onChanged: () => Promise<void>;
   onContinue: () => void;
@@ -25,8 +27,7 @@ const CalendarStep = ({
   const { db } = useContext(FrappeContext) as FrappeConfig;
   const connected = isConnected(calendar);
 
-  // A blank calendar ID means the main calendar; the server stores the user's email for it.
-  const savedCalendarId = calendar?.google_calendar_id && calendar.google_calendar_id !== user ? calendar.google_calendar_id : "";
+  const savedCalendarId = otherCalendarId(calendar, email);
   const [calendarId, setCalendarId] = useState(savedCalendarId);
   const [otherOpen, setOtherOpen] = useState(!!savedCalendarId);
   const [ignoreAllDay, setIgnoreAllDay] = useState(calendar ? !!calendar.custom_ignore_all_day_events : true);
@@ -76,7 +77,7 @@ const CalendarStep = ({
           </span>
           <span className="flex-1 min-w-0 flex flex-col gap-1">
             <span className="text-es-base font-medium text-ink-gray-8">Google Calendar</span>
-            <span className="text-es-sm text-ink-gray-5 truncate">{user}</span>
+            <span className="text-es-sm text-ink-gray-5 truncate">{email}</span>
           </span>
           {google.waiting ? (
             <Pill>Waiting for Google</Pill>
@@ -99,7 +100,7 @@ const CalendarStep = ({
         <div className="h-px bg-outline-gray-1" />
         <div className="flex flex-col gap-3 px-4 pt-2.5 pb-3.5">
           <OtherCalendar
-            user={user}
+            email={email}
             value={calendarId}
             onChange={setCalendarId}
             open={otherOpen}
@@ -108,7 +109,7 @@ const CalendarStep = ({
         </div>
       </div>
 
-      <GoogleConnectNotices user={user} google={google} />
+      <GoogleConnectNotices email={email} google={google} />
 
       <div className="flex justify-end gap-2">
         {connected ? (

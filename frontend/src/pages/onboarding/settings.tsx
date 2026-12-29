@@ -19,6 +19,7 @@ import {
   SessionUser,
   errorText,
   isConnected,
+  otherCalendarId,
   slotsAsText,
 } from "./api";
 import EmailEditor from "./email-editor";
@@ -225,10 +226,12 @@ const BookingTab = ({
 
 const CalendarTab = ({
   user,
+  email,
   calendar,
   onChanged,
 }: {
   user: string;
+  email: string;
   calendar: CalendarInfo | null;
   onChanged: () => Promise<void>;
 }) => {
@@ -236,8 +239,7 @@ const CalendarTab = ({
   const google = useGoogleConnect({ user, calendar, onChanged });
   const connected = isConnected(calendar);
 
-  // A blank calendar ID means the main calendar; the server stores the user's email for it.
-  const savedCalendarId = calendar?.google_calendar_id && calendar.google_calendar_id !== user ? calendar.google_calendar_id : "";
+  const savedCalendarId = otherCalendarId(calendar, email);
   const [calendarId, setCalendarId] = useState(savedCalendarId);
   const [otherOpen, setOtherOpen] = useState(!!savedCalendarId);
   const ignoreAllDay = calendar ? !!calendar.custom_ignore_all_day_events : true;
@@ -276,7 +278,7 @@ const CalendarTab = ({
                 <Pill tone="amber">Not connected</Pill>
               )}
             </span>
-            <span className="text-es-sm text-ink-gray-5 truncate">{calendar?.google_calendar_id || user}</span>
+            <span className="text-es-sm text-ink-gray-5 truncate">{calendar?.google_calendar_id || email}</span>
           </span>
         </span>
         <Button
@@ -300,7 +302,7 @@ const CalendarTab = ({
 
       <div className="flex flex-col gap-3 py-3">
         <OtherCalendar
-          user={user}
+          email={email}
           value={calendarId}
           onChange={setCalendarId}
           open={otherOpen}
@@ -319,7 +321,7 @@ const CalendarTab = ({
         />
       </div>
 
-      <GoogleConnectNotices user={user} google={google} />
+      <GoogleConnectNotices email={email} google={google} />
       {error && (
         <Notice tone="red" title="Couldn't save your calendar settings">
           {error}
@@ -330,13 +332,13 @@ const CalendarTab = ({
 };
 
 const VideoTab = ({
-  user,
+  email,
   availability,
   calendar,
   zoomReady,
   onChanged,
 }: {
-  user: string;
+  email: string;
   availability: Availability;
   calendar: CalendarInfo | null;
   zoomReady: boolean;
@@ -347,7 +349,7 @@ const VideoTab = ({
   const [zoomError, setZoomError] = useState<string | null>(null);
   const savedProvider = savedProviderOf(availability);
   const savedLink = availability.meeting_link ?? "";
-  const savedZoomEmail = calendar?.custom_zoom_user_email || user;
+  const savedZoomEmail = calendar?.custom_zoom_user_email || email;
   const [provider, setProvider] = useState(savedProvider);
   const [meetingLink, setMeetingLink] = useState(savedLink);
   const [zoomEmail, setZoomEmail] = useState(savedZoomEmail);
@@ -478,11 +480,11 @@ const SettingsDialog = ({
         </div>
         <div className="flex-1 overflow-y-auto px-6 pt-2 pb-8 max-sm:px-4 flex flex-col">
           {tab === "booking" && <BookingTab user={user} availability={availability} onChanged={onChanged} />}
-          {tab === "calendar" && <CalendarTab user={user.name} calendar={calendar} onChanged={onChanged} />}
+          {tab === "calendar" && <CalendarTab user={user.name} email={user.email} calendar={calendar} onChanged={onChanged} />}
           {tab === "video" && (
             <VideoTab
               key={String(zoomReady)}
-              user={user.name}
+              email={user.email}
               availability={availability}
               calendar={calendar}
               zoomReady={zoomReady}

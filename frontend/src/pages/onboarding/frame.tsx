@@ -94,7 +94,7 @@ const AppMenu = ({ user, onSettings }: { user: SessionUser; onSettings?: () => v
             </span>
             <span className="min-w-0 flex flex-col gap-0.5">
               <span className="text-es-base font-medium text-ink-gray-8 truncate">{user.fullName}</span>
-              <span className="text-es-sm text-ink-gray-5 truncate">{user.name}</span>
+              <span className="text-es-sm text-ink-gray-5 truncate">{user.email}</span>
             </span>
           </div>
           <div className="h-px my-1 bg-outline-gray-1" />
