@@ -14,6 +14,7 @@ from frappe_appointment.api.onboarding import (
 )
 from frappe_appointment.tests import (
     as_user,
+    give_different_email,
     make_google_calendar,
     make_test_user,
     set_password_field,
@@ -165,6 +166,11 @@ HR_APPS = ("frappe", "erpnext", "hrms", "frappe_appointment")
 
 
 class TestBlocksTimeOff(IntegrationTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        make_test_user(DESK_USER)
+
     def test_needs_erpnext_and_hrms(self):
         """Without both HR apps nothing checks leave or holidays, whatever the user's Employee record."""
         for apps in (["frappe", "frappe_appointment"], ["frappe", "erpnext", "frappe_appointment"]):
@@ -176,15 +182,21 @@ class TestBlocksTimeOff(IntegrationTestCase):
                 self.assertFalse(blocks_time_off(DESK_USER))
 
     def test_needs_an_employee(self):
-        """With the HR apps, it depends on an Employee with the user's company email."""
-        for found in (True, False):
+        """With the HR apps, it depends on an Employee linked to the user or with their email, not their user
+        ID, as its company email."""
+        email = give_different_email(self, DESK_USER, "fa-onb-changed@example.com")
+        for employee, blocks in (
+            ({"user_id": DESK_USER}, True),
+            ({"company_email": email}, True),
+            ({"company_email": DESK_USER}, False),
+            (None, False),
+        ):
             with (
-                self.subTest(employee=found),
+                self.subTest(employee=employee),
                 patch("frappe.get_installed_apps", return_value=HR_APPS),
-                patch.object(frappe.db, "exists", return_value=found) as exists,
+                patch.object(frappe.db, "exists", side_effect=lambda doctype, filters: filters == employee),
             ):
-                self.assertEqual(blocks_time_off(DESK_USER), found)
-                exists.assert_called_once_with("Employee", {"company_email": DESK_USER})
+                self.assertEqual(blocks_time_off(DESK_USER), blocks)
 
 
 PREVIEW_TEMPLATE = "_Test FA Onboarding Preview"

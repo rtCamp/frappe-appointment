@@ -3,7 +3,14 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from frappe_appointment.overrides.event_override import EventOverride, has_permission
-from frappe_appointment.tests import make_appointment_group, make_google_calendar, make_user_availability
+from frappe_appointment.tests import (
+    EVENT_OVERRIDE,
+    give_different_email,
+    make_appointment_group,
+    make_google_calendar,
+    make_user_availability,
+    mock_gcal_object,
+)
 
 UAA = "User Appointment Availability"
 
@@ -70,6 +77,39 @@ class TestParticipantSplit(IntegrationTestCase):
             ]
         )
         self.assertEqual(doc.get_organisers_event(), ["organiser@example.com"])
+
+    def test_group_participants_get_emails_not_user_ids(self):
+        """16.4 a group's member and its calendar's owner are added by email, which isn't their user ID on Frappe v17."""
+        host, member = "test_fa_part_host@example.com", "test_fa_part_member@example.com"
+        calendar = make_google_calendar(host)
+        make_user_availability(member, slug="fa-part-member")
+        emails = [
+            give_different_email(self, member, "fa-part-member-changed@example.com"),
+            give_different_email(self, host, "fa-part-host-changed@example.com"),
+        ]
+        doc = self._event([])
+        doc.name = "fa-part-event"
+        doc.appointment_group = frappe._dict(event_creator=calendar.name, members=[frappe._dict(user=member)])
+        with mock_gcal_object(EVENT_OVERRIDE, account=calendar):
+            doc.update_attendees_for_appointment_group()
+        self.assertEqual(doc.get_organisers_event(), emails)
+        self.assertEqual(doc.event_participants[0].reference_docname, member)
+
+    def test_renamed_member_is_still_invited(self):
+        """16.4 a renamed user's availability keeps its old name: they're still added, by their current email, and
+        aren't added twice when the booking is made in their own calendar."""
+        old, new = "test_fa_part_old@example.com", "test_fa_part_new@example.com"
+        make_user_availability(old, slug="fa-part-renamed")
+        calendar = make_google_calendar(new)
+        frappe.db.set_value(UAA, old, "user", new)
+        host_calendar = make_google_calendar("test_fa_part_host2@example.com")
+        for account, organisers in ((host_calendar, [new, host_calendar.user]), (calendar, [new])):
+            with self.subTest(account=account.name), mock_gcal_object(EVENT_OVERRIDE, account=account):
+                doc = self._event([])
+                doc.name = "fa-part-renamed-event"
+                doc.appointment_group = frappe._dict(event_creator=account.name, members=[frappe._dict(user=old)])
+                doc.update_attendees_for_appointment_group()
+                self.assertEqual([p.email for p in doc.event_participants], organisers)
 
     def test_empty_participants(self):
         """16.5 both lists are empty when there are no participants."""

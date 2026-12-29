@@ -45,8 +45,8 @@ const Section = ({ title, children, action }: { title: string; children: ReactNo
 /** The group's people who are in a booking, at most four, for the little avatars. */
 const peopleInBooking = (booking: GroupBooking, people: GroupPerson[]) => {
   const found: GroupPerson[] = [];
-  for (const email of booking.members) {
-    const person = people.find((p) => p.availability === email);
+  for (const availability of booking.members) {
+    const person = people.find((p) => p.availability === availability);
     if (person && found.length < 4) found.push(person);
   }
   return found;
@@ -68,7 +68,7 @@ const organizerLabel = (detail: GroupDetail, me: string) => {
   if (!organizer) return "None";
   if (organizer === me) return "You";
   if (organizer === detail.doc.owner) return detail.owner_name;
-  return organizer;
+  return detail.organizer_email ?? organizer;
 };
 
 const Bookings = ({ user, group, people }: { user: SessionUser; group: string; people: GroupPerson[] }) => {
@@ -177,8 +177,9 @@ const Alerts = ({ detail, canPickEmail, onSaved }: { detail: GroupDetail; canPic
     if (!on) return save({ send_email_alerts: 0 });
     const fallback = template || (await call.get(DEFAULT_EMAIL_TEMPLATES)).message?.availability || "";
     setTemplate(fallback);
-    setEmail(email || detail.doc.owner);
-    return save({ send_email_alerts: 1, availability_email_template: fallback, email_address_to_send: email || detail.doc.owner });
+    const address = email || detail.owner_email || "";
+    setEmail(address);
+    return save({ send_email_alerts: 1, availability_email_template: fallback, email_address_to_send: address });
   };
 
   const thresholdOk = /^-?\d+$/.test(threshold.trim());
@@ -274,7 +275,7 @@ const Alerts = ({ detail, canPickEmail, onSaved }: { detail: GroupDetail; canPic
 
 /** "you", "Ana Lima (ana@example.com)", joined as "you and Ana Lima (...)". */
 const problemNames = (problems: CalendarProblem[]) => {
-  const names = problems.map((p) => (p.is_me ? "you" : `${p.full_name} (${p.user})`));
+  const names = problems.map((p) => (p.is_me ? "you" : `${p.full_name} (${p.email})`));
   if (names.length < 2) return names.join("");
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 };

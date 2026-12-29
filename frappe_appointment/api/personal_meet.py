@@ -238,7 +238,7 @@ def book_time_slot(
         {
             "reference_doctype": "User Appointment Availability",
             "reference_docname": user_availability.get("name"),
-            "email": user_availability.get("user"),
+            "email": frappe.get_cached_value("User", user_availability.get("user"), "email"),
         },
         {
             "email": user_email,

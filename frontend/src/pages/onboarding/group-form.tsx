@@ -223,7 +223,7 @@ const GroupForm = ({
     revalidateOnFocus: false,
   });
   const detail = name ? data?.message ?? null : null;
-  const me: GroupPerson = { availability: user.name, user: user.name, full_name: user.fullName, is_mandatory: 1 };
+  const me: GroupPerson = { availability: user.name, user: user.name, email: user.email, full_name: user.fullName, is_mandatory: 1 };
   const isNew = !name;
 
   const [form, setForm] = useState<Form | null>(name ? null : toForm(null, me));
@@ -530,7 +530,7 @@ const GroupForm = ({
           <div className="flex flex-col gap-1">
             <span className="text-es-sm text-ink-gray-6">Calendar and organizer</span>
             <span className="text-es-base text-ink-gray-8">
-              {owner === user.name ? "Your Google Calendar, with you as the organizer" : `${detail?.doc.event_creator}, organized by ${detail?.doc.event_organizer ?? "—"}`}
+              {owner === user.name ? "Your Google Calendar, with you as the organizer" : `${detail?.doc.event_creator}, organized by ${detail?.organizer_email ?? "—"}`}
             </span>
             <span className="text-es-p-sm text-ink-gray-5">Bookings are added to this calendar, and invites come from it.</span>
           </div>

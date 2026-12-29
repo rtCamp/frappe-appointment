@@ -198,7 +198,7 @@ const AddPeople = ({
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-px">
                   <span className={cn("truncate text-es-base font-medium", added ? "text-ink-gray-5" : "text-ink-gray-8")}>{p.full_name}</span>
-                  <span className={cn("truncate text-es-xs", added ? "text-ink-gray-4" : "text-ink-gray-5")}>{p.user}</span>
+                  <span className={cn("truncate text-es-xs", added ? "text-ink-gray-4" : "text-ink-gray-5")}>{p.email}</span>
                 </span>
                 {added && <span className="shrink-0 text-es-xs text-ink-gray-5">Added</span>}
               </label>

@@ -17,12 +17,16 @@ class TestAddIcsFileInAttachment(IntegrationTestCase):
             user_calendar=user_calendar,
         )
 
+    def _content(self, name):
+        """The invite's text with folded lines joined back, as calendar clients read it (RFC 5545 3.1)."""
+        return frappe.get_doc("File", name).get_content().replace("\r\n ", "")
+
     def test_builds_invite_ics_file(self):
         """23.4 add_ics_file_in_attachment builds an invite.ics File carrying the subject and Frappe PRODID."""
         name = add_ics_file_in_attachment(self._event())
         file_doc = frappe.get_doc("File", name)
         self.assertTrue(file_doc.file_name.endswith(".ics"))  # frappe deduplicates the base name
-        content = file_doc.get_content()
+        content = self._content(name)
         self.assertIn("Sync Meet", content)
         self.assertIn("PRODID:-//Frappe Appointment", content)
 
@@ -31,7 +35,7 @@ class TestAddIcsFileInAttachment(IntegrationTestCase):
         organizer = "test_fa_ics_org@example.com"
         make_test_user(organizer)
         event = self._event(appointment_group=frappe._dict(event_organizer=organizer))
-        content = frappe.get_doc("File", add_ics_file_in_attachment(event)).get_content()
+        content = self._content(add_ics_file_in_attachment(event))
         self.assertIn("ORGANIZER", content)
 
     def test_keeps_organizer_when_hide_flag_is_absent(self):
@@ -39,7 +43,7 @@ class TestAddIcsFileInAttachment(IntegrationTestCase):
         organizer = "test_fa_ics_org_default@example.com"
         make_test_user(organizer)
         event = self._event(appointment_group=frappe._dict(event_organizer=organizer))
-        content = frappe.get_doc("File", add_ics_file_in_attachment(event)).get_content()
+        content = self._content(add_ics_file_in_attachment(event))
         self.assertIn("ORGANIZER", content)
         self.assertIn(f"MAILTO:{organizer}", content)
 
@@ -49,7 +53,7 @@ class TestAddIcsFileInAttachment(IntegrationTestCase):
         make_test_user(organizer)
         event = self._event(appointment_group=frappe._dict(event_organizer=organizer))
         event.hide_ics_organizer = True
-        content = frappe.get_doc("File", add_ics_file_in_attachment(event)).get_content()
+        content = self._content(add_ics_file_in_attachment(event))
         self.assertNotIn("ORGANIZER", content)
         self.assertNotIn(organizer, content)
         self.assertIn("Sync Meet", content)

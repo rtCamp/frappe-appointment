@@ -296,7 +296,9 @@ class EventOverride(Event):
 
         for member in members:
             try:
-                if member.user == account.user:
+                # A member is a User Appointment Availability, which keeps its name when its user is renamed
+                member_user = frappe.db.get_value(USER_APPOINTMENT_AVAILABILITY, member.user, "user") or member.user
+                if member_user == account.user:
                     continue
 
                 user = frappe.get_doc(
@@ -306,7 +308,7 @@ class EventOverride(Event):
                         "parent": self.name,
                         "reference_doctype": USER_APPOINTMENT_AVAILABILITY,
                         "reference_docname": member.user,
-                        "email": member.user,
+                        "email": frappe.get_cached_value("User", member_user, "email"),
                         "parenttype": "Event",
                         "parentfield": "event_participants",
                     }
@@ -323,7 +325,7 @@ class EventOverride(Event):
                 "parent": self.name,
                 "reference_doctype": "Google Calendar",
                 "reference_docname": account.name,
-                "email": account.user,
+                "email": frappe.get_cached_value("User", account.user, "email"),
                 "parenttype": "Event",
                 "parentfield": "event_participants",
             }

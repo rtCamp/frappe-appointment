@@ -69,6 +69,13 @@ def make_test_user(email, first_name=None):
     return frappe.get_doc("User", email)
 
 
+def give_different_email(test, user, email):
+    """Give a user an email that isn't their user ID, as for users created on Frappe v17, until the test ends."""
+    test.addCleanup(frappe.db.set_value, "User", user, "email", frappe.db.get_value("User", user, "email"))
+    frappe.db.set_value("User", user, "email", email)
+    return email
+
+
 def make_google_calendar(
     user=TEST_USER,
     calendar_name=None,
