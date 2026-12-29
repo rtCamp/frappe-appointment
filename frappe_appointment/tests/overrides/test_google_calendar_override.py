@@ -1,6 +1,10 @@
+from unittest.mock import patch
+
+import frappe
+from frappe.integrations.google_oauth import consume_google_oauth_state, create_google_oauth_state
 from frappe.tests import IntegrationTestCase
 
-from frappe_appointment.overrides.google_calendar_override import GoogleCalendarOverride
+from frappe_appointment.overrides.google_calendar_override import GoogleCalendarOverride, google_callback
 
 
 class TestGoogleCalendarBeforeSave(IntegrationTestCase):
@@ -36,3 +40,64 @@ class TestGoogleCalendarBeforeSave(IntegrationTestCase):
         doc = self._doc(refresh_token="")
         doc.before_save()
         self.assertFalse(doc.custom_is_google_calendar_authorized)
+
+
+class TestGoogleCallback(IntegrationTestCase):
+    MODULE = "frappe_appointment.overrides.google_calendar_override"
+
+    def setUp(self):
+        frappe.cache.hdel("google_calendar", "google_calendar")
+        self.addCleanup(frappe.cache.hdel, "google_calendar", "google_calendar")
+
+    def _start_sign_in(self, user):
+        """What newer Frappe versions keep when a sign-in starts."""
+        return create_google_oauth_state({"g_calendar": "Some Calendar", "user": user})
+
+    def _callback(self, **kwargs):
+        """Run the callback without reaching Google or saving; return the mocks for Frappe's callback and set_value."""
+        with (
+            patch.object(frappe.local, "response", frappe._dict()),
+            patch(f"{self.MODULE}.frappe_google_callback") as frappe_callback,
+            patch.object(frappe.db, "get_value", return_value="token"),
+            patch.object(frappe.db, "set_value") as set_value,
+            patch.object(frappe.db, "commit"),
+        ):
+            google_callback(**kwargs)
+            self.response = frappe.local.response
+        return frappe_callback, set_value
+
+    def _assert_authorized(self, set_value):
+        set_value.assert_called_once_with(
+            "Google Calendar", "Some Calendar", "custom_is_google_calendar_authorized", True
+        )
+
+    def test_state_sign_in(self):
+        """Newer Frappe: the calendar comes from the state, which is left for Frappe's callback to use up."""
+        state = self._start_sign_in(frappe.session.user)
+        frappe_callback, set_value = self._callback(code="code", state=state)
+        frappe_callback.assert_called_once_with(code="code", state=state)
+        self._assert_authorized(set_value)
+        self.assertTrue(consume_google_oauth_state(state))
+
+    def test_cache_key_sign_in(self):
+        """Older Frappe: the calendar comes from the single cache key."""
+        frappe.cache.hset("google_calendar", "google_calendar", "Some Calendar")
+        frappe_callback, set_value = self._callback(code="code")
+        frappe_callback.assert_called_once_with(code="code")
+        self._assert_authorized(set_value)
+
+    def test_incomplete_sign_in_shows_a_message(self):
+        """An unknown, expired or another user's sign-in, or no code from Google, shows a page and changes nothing."""
+        for kwargs in (
+            {},
+            {"code": "code"},
+            {"code": "code", "state": "unknown"},
+            {"code": "code", "state": self._start_sign_in("someone-else@example.com")},
+            {"state": self._start_sign_in(frappe.session.user)},
+        ):
+            with self.subTest(**kwargs):
+                frappe_callback, set_value = self._callback(**kwargs)
+                self.assertEqual(self.response.type, "page")
+                self.assertEqual(self.response.http_status_code, 417)
+                frappe_callback.assert_not_called()
+                set_value.assert_not_called()
