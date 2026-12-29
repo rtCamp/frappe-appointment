@@ -6,7 +6,7 @@
   "scripts": {
     "copy-html-entry": "cp ../frappe_appointment/public/frontend/index.html ../frappe_appointment/www/schedule/index.html",
     "dev": "vite",
-    "build": "npm install && vite build --base=/assets/frappe_appointment/frontend/ && npm run copy-html-entry",
+    "build": "npm install --prefer-offline --no-audit --no-fund && vite build --base=/assets/frappe_appointment/frontend/ && npm run copy-html-entry",
     "lint": "eslint .  --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint .  --fix",
     "preview": "vite preview"
@@ -55,7 +55,7 @@
     "tailwindcss": "^3.4.6",
     "typescript": "~5.6.2",
     "typescript-eslint": "^8.18.2",
-    "vite": "^6.4.5"
+    "vite": "^6.4.6"
   },
   "overrides": {
     "ws": "^8.21.0",

@@ -3,6 +3,12 @@ import frappe
 
 @frappe.whitelist()
 def check_google_calendar_setup(user: str):
+    # Reading another user's calendar setup is an authorization boundary: a caller may query
+    # only their own, or a user whose record they are allowed to read (for example a System
+    # Manager on the User form). Without this, any logged-in user could probe arbitrary users.
+    if user != frappe.session.user:
+        frappe.has_permission("User", "read", doc=user, throw=True)
+
     user_appointment_availability = None
     try:
         user_appointment_availability = frappe.get_doc("User Appointment Availability", {"user": user}).name

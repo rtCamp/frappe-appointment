@@ -2,7 +2,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from frappe_appointment.api.utils import check_google_calendar_setup
-from frappe_appointment.tests import make_google_calendar, make_test_user, make_user_availability
+from frappe_appointment.tests import as_user, make_google_calendar, make_test_user, make_user_availability
 
 
 class TestCheckGoogleCalendarSetup(IntegrationTestCase):
@@ -44,3 +44,46 @@ class TestCheckGoogleCalendarSetup(IntegrationTestCase):
         """15.7 the user's User Appointment Availability name is returned."""
         result = check_google_calendar_setup(self.full_user)
         self.assertEqual(result["user_appointment_availability"], self.full_user)
+
+
+class TestCheckGoogleCalendarSetupAccess(IntegrationTestCase):
+    """Only the user themself, or someone who may read their User record, can ask about a user's setup."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.owner = "test_fa_ccs_owner@example.com"
+        cls.gcal = make_google_calendar(cls.owner, calendar_name="GCal FA CCS Owner", authorized=True)
+        make_user_availability(cls.owner, slug="fa-ccs-owner", google_calendar=cls.gcal.name)
+        make_test_user(cls.owner).add_roles("Desk User")
+
+        cls.other_desk_user = "test_fa_ccs_other@example.com"
+        make_test_user(cls.other_desk_user).add_roles("Desk User")
+
+        cls.website_user = "test_fa_ccs_website@example.com"
+        make_test_user(cls.website_user)
+
+        cls.system_manager = "test_fa_ccs_admin@example.com"
+        make_test_user(cls.system_manager).add_roles("System Manager")
+
+    def test_people_can_check_their_own_setup(self):
+        """A Desk User without read access to User records still sees their own setup."""
+        with as_user(self.owner):
+            result = check_google_calendar_setup(self.owner)
+        self.assertTrue(result["is_google_calendar_setup"])
+        self.assertEqual(result["google_calendar_id"], self.gcal.name)
+        self.assertEqual(result["user_appointment_availability"], self.owner)
+
+    def test_other_people_are_refused(self):
+        """Someone who cannot read the target's User record learns nothing about their setup."""
+        for caller in (self.other_desk_user, self.website_user):
+            with self.subTest(caller=caller), as_user(caller), self.assertRaises(frappe.PermissionError):
+                check_google_calendar_setup(self.owner)
+
+    def test_user_readers_can_check_anyone(self):
+        """A System Manager, who opens other people's User form, still gets their setup."""
+        with as_user(self.system_manager):
+            result = check_google_calendar_setup(self.owner)
+        self.assertTrue(result["is_google_calendar_setup"])
+        self.assertEqual(result["google_calendar_id"], self.gcal.name)
+        self.assertEqual(result["user_appointment_availability"], self.owner)
