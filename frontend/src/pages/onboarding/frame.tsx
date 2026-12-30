@@ -31,12 +31,9 @@ const menuItemClass =
 
 const AppMenu = ({ user, onSettings }: { user: SessionUser; onSettings?: () => void }) => {
   const [open, setOpen] = useState(false);
-  const { theme, setTheme } = useTheme();
+  const { isDark, setTheme } = useTheme();
   const { call } = useContext(FrappeContext) as FrappeConfig;
   const ref = useRef<HTMLDivElement>(null);
-
-  const isDark =
-    theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 
   useEffect(() => {
     if (!open) return;

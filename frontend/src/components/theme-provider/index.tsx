@@ -17,6 +17,7 @@ type ThemeProviderProps = {
 
 const initialState: ThemeProviderState = {
     theme: "system",
+    isDark: false,
     setTheme: () => null,
   }
 
@@ -53,6 +54,10 @@ export function ThemeProvider({
 
   const value = {
     theme,
+    isDark:
+      theme === "dark" ||
+      (theme === "system" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches),
     setTheme: (theme: Theme) => {
       localStorage.setItem(storageKey, theme)
       setTheme(theme)

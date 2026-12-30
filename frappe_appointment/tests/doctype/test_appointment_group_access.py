@@ -322,6 +322,21 @@ class TestGroupsApi(GroupAccessCase):
         with as_user(OUTSIDER):
             self.assertNotIn("fa-grp-api", [g["name"] for g in get_groups()["mine"] + get_groups()["others"]])
 
+    def test_get_groups_says_who_can_edit(self):
+        """In a group someone else made, a member can only look, but a System Manager can change it."""
+        admin = "test_fa_grp_admin@example.com"
+        desk_user(admin).add_roles("System Manager")
+        make_google_calendar(admin, calendar_name=f"GCal {admin}")
+        make_user_availability(admin, slug="fa-grp-admin", google_calendar=f"GCal {admin}")
+        self.make_group("FA Grp Can Edit", members=(MEMBER, admin))
+
+        can_edit = {}
+        for user, which in ((OWNER, "mine"), (MEMBER, "others"), (admin, "others")):
+            with as_user(user):
+                group = next(g for g in get_groups()[which] if g["name"] == "fa-grp-can-edit")
+            can_edit[user] = group["can_edit"]
+        self.assertEqual(can_edit, {OWNER: True, MEMBER: False, admin: True})
+
     def test_people_come_with_their_profile_picture(self):
         """The group lists, one group and the people search all give the picture, or nothing without one."""
         picture = "/files/fa-grp-owner.png"

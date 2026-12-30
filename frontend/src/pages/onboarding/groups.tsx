@@ -1,5 +1,5 @@
 /**
- * Group meetings: the groups you made, and the groups other people added you to (view only).
+ * Group meetings: the groups you made, and the groups other people added you to.
  */
 import { useFrappeGetCall } from "frappe-react-sdk";
 import { Check, Copy, Plus } from "lucide-react";
@@ -59,7 +59,7 @@ const Card = ({
             {durationLabel(group.duration_for_event)} · {providerLabel(group.meet_provider)} · {upcomingLabel(group.upcoming)}
           </span>
         </div>
-        {!mine && <Pill>View only</Pill>}
+        {!group.can_edit && <Pill>View only</Pill>}
       </div>
       {mine ? (
         <div className="flex items-center gap-2.5 min-w-0">
@@ -159,7 +159,7 @@ const GroupsPage = ({
                   <span className="text-es-sm tabular-nums text-ink-gray-5">{others.length}</span>
                 </div>
                 <span className="text-es-p-sm text-ink-gray-5">
-                  Other people added you to these. You can see them and share their link; only the person who made a group can change it.
+                  Other people added you to these. You can see them and share their link, but not change the ones marked View only.
                 </span>
               </div>
               <div className={grid}>
