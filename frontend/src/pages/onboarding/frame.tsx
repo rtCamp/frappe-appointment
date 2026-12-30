@@ -21,13 +21,10 @@ import {
 import { FrappeConfig, FrappeContext } from "frappe-react-sdk";
 
 import { useTheme } from "@/components/theme-provider";
-import { BASE_ROUTE } from "@/lib/constant";
+import { APP_LOGO, BASE_ROUTE } from "@/lib/constant";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "./api";
 import { PersonAvatar } from "./person-avatar";
-
-/** The same logo as on the apps screen and the desktop (see hooks.py). */
-const APP_LOGO = "/assets/frappe_appointment/frappe-appointment-logo.png";
 
 const menuItemClass =
   "flex items-center gap-2 h-7 px-2 rounded-lg text-es-base text-ink-gray-8 no-underline bg-transparent border-0 cursor-pointer text-left w-full hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:bg-surface-gray-2";

@@ -3,18 +3,15 @@
  * Google not set up on the site, or a load error.
  */
 import { ReactNode, useState } from "react";
-import { CalendarDays } from "lucide-react";
 
-import { BASE_ROUTE } from "@/lib/constant";
+import { APP_LOGO, BASE_ROUTE } from "@/lib/constant";
 import { buttonClass } from "./styles";
 
 const GateCard = ({ title, body, children }: { title: string; body: string; children?: ReactNode }) => (
   <div className="espresso font-espresso min-h-screen flex items-center justify-center px-4 py-10 bg-surface-gray-1 text-ink-gray-8">
     <div className="w-full max-w-[420px] flex flex-col gap-6 p-8 rounded-2xl border border-outline-gray-1 bg-surface-base shadow-es-sm">
       <div className="flex items-center gap-2">
-        <span className="w-7 h-7 rounded-md grid place-items-center bg-surface-gray-10 text-ink-base">
-          <CalendarDays className="w-4 h-4" aria-hidden="true" />
-        </span>
+        <img src={APP_LOGO} alt="" className="w-7 h-7 shrink-0" />
         <span className="text-es-base font-medium">Appointments</span>
       </div>
       <div className="flex flex-col gap-2">
