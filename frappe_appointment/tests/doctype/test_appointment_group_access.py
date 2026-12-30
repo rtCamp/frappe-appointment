@@ -334,13 +334,15 @@ class TestGroupsApi(GroupAccessCase):
         with as_user(MEMBER):
             summary = next(g for g in get_groups()["others"] if g["name"] == group.name)
             detail = get_group(group.name)
-            found = search_people(OWNER)
+            found = search_people("test_fa_grp")
 
         self.assertEqual(summary["owner_image"], picture)
         for people in (summary["members"], detail["people"]):
             pictures = {p["user"]: p["user_image"] for p in people}
             self.assertEqual(pictures, {OWNER: picture, MEMBER: None})
-        self.assertEqual([p["user_image"] for p in found if p["user"] == OWNER], [picture])
+        found_pictures = {p["user"]: p["user_image"] for p in found}
+        self.assertEqual(found_pictures[OWNER], picture)
+        self.assertIsNone(found_pictures[MEMBER])
 
     def test_get_group_says_who_can_edit(self):
         group = self.make_group("FA Grp Api One")

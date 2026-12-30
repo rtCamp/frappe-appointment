@@ -37,7 +37,8 @@ export const PersonAvatar = ({
       ring && "border-2 border-surface-base -ml-1.5 first:ml-0"
     )}
   >
-    <AvatarImage src={person.user_image ?? undefined} alt="" />
+    {/* White behind it, so a dark picture with a transparent background shows in dark mode. */}
+    <AvatarImage src={person.user_image ?? undefined} alt="" className="bg-white" />
     <AvatarFallback className={cn("font-medium", tintFor(person.user))}>
       {(person.full_name || person.user)[0]?.toUpperCase()}
     </AvatarFallback>
