@@ -31,6 +31,10 @@ interface TimeZoneSelectProps {
   disable: boolean;
 }
 
+/** "Asia/Kolkata" as "Kolkata", and names without a region, like "UTC", as they are. */
+const timeZoneLabel = (timeZone: string) =>
+  (timeZone.split("/").slice(1).join("/") || timeZone).replace(/_/g, " ");
+
 export default function TimeZoneSelect({
   timeZones,
   timeZone,
@@ -49,7 +53,7 @@ export default function TimeZoneSelect({
           <div className="flex justify-center items-center gap-2">
             <Globe className="h-4 w-4" />
             {timeZone
-              ? timeZone?.split("/").slice(1).join("/").replace(/_/g, " ")
+              ? timeZoneLabel(timeZone)
               : "Select timezone"}
           </div>
           {/* Rotate the ChevronDown icon when popover is open */}
@@ -88,7 +92,7 @@ export default function TimeZoneSelect({
                   <div className="flex w-full items-center gap-4">
                     <div className="w-40 truncate">
                       <div className="font-medium truncate">
-                        {tz?.split("/").slice(1).join("/").replace(/_/g, " ")}
+                        {timeZoneLabel(tz)}
                       </div>
                       <div className="text-sm text-muted-foreground truncate hover">
                         {getTimeZoneOffset(tz)}
