@@ -322,6 +322,26 @@ class TestGroupsApi(GroupAccessCase):
         with as_user(OUTSIDER):
             self.assertNotIn("fa-grp-api", [g["name"] for g in get_groups()["mine"] + get_groups()["others"]])
 
+    def test_people_come_with_their_profile_picture(self):
+        """The group lists, one group and the people search all give the picture, or nothing without one."""
+        picture = "/files/fa-grp-owner.png"
+        frappe.db.set_value("User", OWNER, "user_image", picture)
+        frappe.db.set_value("User", MEMBER, "user_image", None)
+        frappe.clear_document_cache("User", OWNER)
+        frappe.clear_document_cache("User", MEMBER)
+        group = self.make_group("FA Grp Pictures")
+
+        with as_user(MEMBER):
+            summary = next(g for g in get_groups()["others"] if g["name"] == group.name)
+            detail = get_group(group.name)
+            found = search_people(OWNER)
+
+        self.assertEqual(summary["owner_image"], picture)
+        for people in (summary["members"], detail["people"]):
+            pictures = {p["user"]: p["user_image"] for p in people}
+            self.assertEqual(pictures, {OWNER: picture, MEMBER: None})
+        self.assertEqual([p["user_image"] for p in found if p["user"] == OWNER], [picture])
+
     def test_get_group_says_who_can_edit(self):
         group = self.make_group("FA Grp Api One")
         with as_user(OWNER):

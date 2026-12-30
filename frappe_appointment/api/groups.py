@@ -17,7 +17,8 @@ def only_desk_users():
 
 
 def people(group) -> list[dict]:
-    """The group's members with their names. A member is a User Appointment Availability, named after its user."""
+    """The group's members with their names and pictures. A member is a User Appointment Availability,
+    named after its user."""
     result = []
     for member in group.members:
         user = frappe.db.get_value(USER_APPOINTMENT_AVAILABILITY, member.user, "user") or member.user
@@ -27,6 +28,7 @@ def people(group) -> list[dict]:
                 "user": user,
                 "email": frappe.get_cached_value("User", user, "email"),
                 "full_name": get_fullname(user),
+                "user_image": frappe.get_cached_value("User", user, "user_image"),
                 "is_mandatory": member.is_mandatory,
             }
         )
@@ -111,6 +113,7 @@ def get_groups() -> dict:
             "group_name": group.group_name,
             "owner": group.owner,
             "owner_name": get_fullname(group.owner),
+            "owner_image": frappe.get_cached_value("User", group.owner, "user_image"),
             "duration_for_event": group.duration_for_event,
             "meet_provider": group.meet_provider,
             "members": people(group),
@@ -240,7 +243,7 @@ def search_people(txt: str = "") -> list[dict]:
         "User",
         filters={"name": ["in", users_with_appointments], "enabled": 1},
         or_filters={"name": ["like", search], "email": ["like", search], "full_name": ["like", search]},
-        fields=["name", "email"],
+        fields=["name", "email", "user_image"],
         order_by="full_name asc",
         limit_page_length=20,
     )
@@ -253,6 +256,7 @@ def search_people(txt: str = "") -> list[dict]:
                 "user": user.name,
                 "email": user.email,
                 "full_name": get_fullname(user.name),
+                "user_image": user.user_image,
             }
         )
     return result

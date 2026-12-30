@@ -223,7 +223,7 @@ const GroupForm = ({
     revalidateOnFocus: false,
   });
   const detail = name ? data?.message ?? null : null;
-  const me: GroupPerson = { availability: user.name, user: user.name, email: user.email, full_name: user.fullName, is_mandatory: 1 };
+  const me: GroupPerson = { availability: user.name, user: user.name, email: user.email, full_name: user.fullName, user_image: user.image, is_mandatory: 1 };
   const isNew = !name;
 
   const [form, setForm] = useState<Form | null>(name ? null : toForm(null, me));

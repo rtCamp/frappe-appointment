@@ -1,5 +1,5 @@
 /**
- * The people in a group: initials, the list (with a required switch and remove for the owner), and a
+ * The people in a group: the list (with a required switch and remove for the owner), and a
  * popover to pick several people at once from everyone who has set up Appointments.
  */
 import { useContext, useEffect, useState } from "react";
@@ -9,24 +9,9 @@ import * as Popover from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
 import { GroupPerson, SEARCH_PEOPLE } from "./api";
+import { PersonAvatar } from "./person-avatar";
 import { buttonClass } from "./styles";
 import { Button, Switch } from "./ui";
-
-const TINTS = [
-  "bg-surface-blue-2 text-ink-blue-7",
-  "bg-surface-green-2 text-ink-green-7",
-  "bg-surface-amber-2 text-ink-amber-7",
-  "bg-surface-gray-3 text-ink-gray-7",
-];
-
-/** A stable tint per person, so the same person looks the same everywhere. */
-const tintFor = (user: string) => {
-  let sum = 0;
-  for (let i = 0; i < user.length; i++) {
-    sum += user.charCodeAt(i);
-  }
-  return TINTS[sum % TINTS.length];
-};
 
 /** What a person is in the group, under their name. */
 const roleLabel = (person: GroupPerson, owner: string) => {
@@ -34,21 +19,6 @@ const roleLabel = (person: GroupPerson, owner: string) => {
   if (person.is_mandatory) return "Required";
   return "Optional";
 };
-
-export const Initial = ({ person, size = "md", ring }: { person: { user: string; full_name: string }; size?: "sm" | "md"; ring?: boolean }) => (
-  <span
-    title={person.full_name}
-    aria-hidden="true"
-    className={cn(
-      "shrink-0 rounded-full grid place-items-center font-medium box-border",
-      size === "sm" ? "w-[22px] h-[22px] text-[11px]" : "w-7 h-7 text-es-xs",
-      ring && "border-2 border-surface-base -ml-1.5 first:ml-0",
-      tintFor(person.user)
-    )}
-  >
-    {(person.full_name || person.user)[0]?.toUpperCase()}
-  </span>
-);
 
 const plural = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
@@ -146,7 +116,7 @@ const AddPeople = ({
           <ul aria-label="Selected" className="m-0 px-3 pb-2 list-none flex flex-wrap gap-1.5">
             {picked.map((p) => (
               <li key={p.availability} className="inline-flex items-center gap-1.5 h-6 px-0.5 rounded-full bg-surface-gray-2">
-                <Initial person={p} size="sm" />
+                <PersonAvatar person={p} size="sm" />
                 <span className="text-es-sm text-ink-gray-8">{p.full_name}</span>
                 <button
                   type="button"
@@ -194,7 +164,7 @@ const AddPeople = ({
                   className="w-3.5 h-3.5 shrink-0 accent-[var(--ink-gray-9)] cursor-pointer disabled:cursor-default"
                 />
                 <span className={cn(added && "opacity-50")}>
-                  <Initial person={p} />
+                  <PersonAvatar person={p} />
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-px">
                   <span className={cn("truncate text-es-base font-medium", added ? "text-ink-gray-5" : "text-ink-gray-8")}>{p.full_name}</span>
@@ -280,7 +250,7 @@ export const PeopleList = ({
         const isOwner = p.user === owner;
         return (
           <div key={p.availability} className="flex items-center gap-2.5 min-h-9">
-            <Initial person={p} />
+            <PersonAvatar person={p} />
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="truncate text-es-base text-ink-gray-8">
                 {p.full_name}

@@ -24,6 +24,7 @@ import { useTheme } from "@/components/theme-provider";
 import { BASE_ROUTE } from "@/lib/constant";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "./api";
+import { PersonAvatar } from "./person-avatar";
 
 /** The same logo as on the apps screen and the desktop (see hooks.py). */
 const APP_LOGO = "/assets/frappe_appointment/frappe-appointment-logo.png";
@@ -89,9 +90,7 @@ const AppMenu = ({ user, onSettings }: { user: SessionUser; onSettings?: () => v
           className="absolute z-20 top-[46px] left-2 w-[232px] p-1 rounded-xl bg-surface-elevation-2 shadow-es-2xl flex flex-col"
         >
           <div className="flex items-center gap-2 p-2">
-            <span className="w-7 h-7 rounded-full grid place-items-center shrink-0 bg-surface-blue-2 text-ink-blue-7 text-es-sm font-medium">
-              {user.fullName[0]?.toUpperCase()}
-            </span>
+            <PersonAvatar person={{ user: user.name, full_name: user.fullName, user_image: user.image }} />
             <span className="min-w-0 flex flex-col gap-0.5">
               <span className="text-es-base font-medium text-ink-gray-8 truncate">{user.fullName}</span>
               <span className="text-es-sm text-ink-gray-5 truncate">{user.email}</span>

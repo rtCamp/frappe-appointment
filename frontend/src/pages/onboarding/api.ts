@@ -166,6 +166,7 @@ export interface GroupPerson {
   user: string;
   email: string | null;
   full_name: string;
+  user_image: string | null;
   is_mandatory: 0 | 1;
 }
 
@@ -174,6 +175,7 @@ export interface GroupSummary {
   group_name: string;
   owner: string;
   owner_name: string;
+  owner_image: string | null;
   duration_for_event: number;
   meet_provider: Availability["meeting_provider"];
   members: GroupPerson[];
@@ -309,6 +311,8 @@ export const isNotYours = (err: any) => err?.exc_type === "PermissionError" || e
 export interface SessionUser {
   name: string;
   fullName: string;
+  /** User.user_image, their profile picture. */
+  image: string | null;
   /** User.first_name and User.email, which the server fills into the off message. */
   firstName: string;
   email: string;
@@ -324,7 +328,7 @@ export interface SessionUser {
 
 interface Boot {
   user?: { name?: string; first_name?: string; email?: string; can_write?: string[]; can_create?: string[]; roles?: string[] };
-  user_info?: Record<string, { fullname?: string }>;
+  user_info?: Record<string, { fullname?: string; image?: string | null }>;
   time_zone?: { system?: string; user?: string };
 }
 
@@ -346,6 +350,7 @@ export const getSessionUser = (): SessionUser | null => {
   return {
     name,
     fullName: boot.user_info?.[name]?.fullname || name,
+    image: boot.user_info?.[name]?.image || null,
     firstName: boot.user?.first_name ?? "",
     email: boot.user?.email ?? "",
     timeZone: boot.time_zone?.user || boot.time_zone?.system || Intl.DateTimeFormat().resolvedOptions().timeZone,
