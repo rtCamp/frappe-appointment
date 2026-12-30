@@ -18,17 +18,17 @@ import {
   GOOGLE_SETTINGS,
   SessionUser,
   errorText,
-  isConnected,
   otherCalendarId,
   slotsAsText,
 } from "./api";
+import { CalendarStatus, CalendarStatusPill } from "./calendar-status";
 import EmailEditor from "./email-editor";
 import GoogleConnectNotices from "./google-connect-notices";
 import OffMessage from "./off-message";
 import OtherCalendar from "./other-calendar";
 import SlugField from "./slug-field";
 import { DefaultEmailsTab, GoogleTab, ZoomTab } from "./settings-site";
-import { Button, DialogFrame, DialogTitle, Notice, Pill, SettingRow, Switch } from "./ui";
+import { Button, DialogFrame, DialogTitle, Notice, SettingRow, Switch } from "./ui";
 import { useGoogleConnect } from "./use-google-connect";
 import { useSlugCheck } from "./use-slug-check";
 import VideoPicker from "./video-picker";
@@ -228,16 +228,17 @@ const CalendarTab = ({
   user,
   email,
   calendar,
+  status,
   onChanged,
 }: {
   user: string;
   email: string;
   calendar: CalendarInfo | null;
+  status: CalendarStatus;
   onChanged: () => Promise<void>;
 }) => {
   const { db } = useContext(FrappeContext) as FrappeConfig;
   const google = useGoogleConnect({ user, calendar, onChanged });
-  const connected = isConnected(calendar);
 
   const savedCalendarId = otherCalendarId(calendar, email);
   const [calendarId, setCalendarId] = useState(savedCalendarId);
@@ -270,24 +271,18 @@ const CalendarTab = ({
           <span className="flex flex-col gap-1 min-w-0">
             <span className="flex items-center gap-2 text-es-base font-medium text-ink-gray-8">
               Google Calendar
-              {google.waiting ? (
-                <Pill>Waiting for Google</Pill>
-              ) : connected ? (
-                <Pill tone="green">Connected</Pill>
-              ) : (
-                <Pill tone="amber">Not connected</Pill>
-              )}
+              <CalendarStatusPill status={status} waiting={google.waiting} />
             </span>
             <span className="text-es-sm text-ink-gray-5 truncate">{calendar?.google_calendar_id || email}</span>
           </span>
         </span>
         <Button
-          variant={connected ? "subtle" : "solid"}
+          variant={status === "connected" || status === "checking" ? "subtle" : "solid"}
           onClick={() => google.connect({ ignoreAllDay, calendarId: savedCalendarId, savedCalendarId })}
           disabled={google.busy || google.waiting}
         >
           {google.busy && <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" />}
-          {connected ? "Reconnect" : "Connect"}
+          {status === "none" ? "Connect" : "Reconnect"}
         </Button>
       </div>
 
@@ -408,6 +403,7 @@ const SettingsDialog = ({
   user,
   availability,
   calendar,
+  calendarStatus,
   zoomReady,
   tab,
   onTab,
@@ -419,6 +415,7 @@ const SettingsDialog = ({
   user: SessionUser;
   availability: Availability;
   calendar: CalendarInfo | null;
+  calendarStatus: CalendarStatus;
   zoomReady: boolean;
   tab: SettingsTab;
   onTab: (tab: SettingsTab) => void;
@@ -480,7 +477,7 @@ const SettingsDialog = ({
         </div>
         <div className="flex-1 overflow-y-auto px-6 pt-2 pb-8 max-sm:px-4 flex flex-col">
           {tab === "booking" && <BookingTab user={user} availability={availability} onChanged={onChanged} />}
-          {tab === "calendar" && <CalendarTab user={user.name} email={user.email} calendar={calendar} onChanged={onChanged} />}
+          {tab === "calendar" && <CalendarTab user={user.name} email={user.email} calendar={calendar} status={calendarStatus} onChanged={onChanged} />}
           {tab === "video" && (
             <VideoTab
               key={String(zoomReady)}

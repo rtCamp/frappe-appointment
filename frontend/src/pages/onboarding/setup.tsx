@@ -21,6 +21,7 @@ import {
   pickCalendar,
   slotsAsText,
 } from "./api";
+import { CalendarStatus } from "./calendar-status";
 import { Frame, FrameNav } from "./frame";
 import { Button, Notice, Stepper, Switch } from "./ui";
 import CalendarStep from "./steps/calendar";
@@ -156,14 +157,19 @@ const Setup = ({
   const openSettings = (tab: SettingsTab) => openOver(paths.settings(tab));
 
   const calendar = calendars ? pickCalendar(calendars, availability) : null;
-  // A calendar can look connected after Google stopped accepting its sign-in, so Home asks the server. Asked again
-  // whenever the record changes, like after reconnecting.
-  const { data: googleAccepts } = useFrappeGetCall<{ message: boolean }>(
+  // A calendar can look connected after Google stopped accepting its sign-in, so Home, Settings
+  // and the calendar step ask the server. Asked again whenever the record changes, like after reconnecting.
+  const showsCalendar = view === "home" || view === 0 || settingsTab === "calendar";
+  const { data: googleAccepts, isLoading: askingGoogle } = useFrappeGetCall<{ message: boolean }>(
     IS_CALENDAR_CONNECTED,
     { calendar: calendar?.name },
-    view === "home" && isConnected(calendar) ? `${IS_CALENDAR_CONNECTED}:${calendar?.name}:${calendar?.modified}` : null,
+    showsCalendar && isConnected(calendar) ? `${IS_CALENDAR_CONNECTED}:${calendar?.name}:${calendar?.modified}` : null,
     { revalidateOnFocus: false }
   );
+  let calendarStatus: CalendarStatus = "connected";
+  if (!isConnected(calendar)) calendarStatus = "none";
+  else if (askingGoogle) calendarStatus = "checking";
+  else if (googleAccepts?.message === false) calendarStatus = "disconnected";
   const done = [isConnected(calendar), !!availability?.appointment_time_slot.length, isSetUp(availability)];
   const setUp = isSetUp(availability);
   const step = typeof view === "number" ? view : null;
@@ -255,7 +261,7 @@ const Setup = ({
         <Home
           user={user}
           availability={availability}
-          calendarConnected={isConnected(calendar) && googleAccepts?.message !== false}
+          calendarConnected={calendarStatus !== "none" && calendarStatus !== "disconnected"}
           onReconnect={() => openSettings("calendar")}
         />
       </>
@@ -270,6 +276,7 @@ const Setup = ({
             user={user.name}
             email={user.email}
             calendar={calendar}
+            status={calendarStatus}
             onChanged={load}
             onContinue={() => setView(1)}
           />
@@ -450,6 +457,7 @@ const Setup = ({
           user={user}
           availability={availability}
           calendar={calendar}
+          calendarStatus={calendarStatus}
           zoomReady={zoomReady}
           tab={settingsTab}
           onTab={(tab) => navigate(paths.settings(tab), { replace: true, state: location.state })}

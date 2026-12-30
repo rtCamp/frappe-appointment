@@ -5,27 +5,30 @@ import { useContext, useState } from "react";
 import { CalendarDays, LoaderCircle } from "lucide-react";
 import { FrappeConfig, FrappeContext } from "frappe-react-sdk";
 
-import { CalendarInfo, GOOGLE_CALENDAR, errorText, isConnected, otherCalendarId } from "../api";
+import { CalendarInfo, GOOGLE_CALENDAR, errorText, otherCalendarId } from "../api";
+import { CalendarStatus, CalendarStatusPill } from "../calendar-status";
 import GoogleConnectNotices from "../google-connect-notices";
 import OtherCalendar from "../other-calendar";
-import { Button, Pill, StepHeader, Switch } from "../ui";
+import { Button, StepHeader, Switch } from "../ui";
 import { useGoogleConnect } from "../use-google-connect";
 
 const CalendarStep = ({
   user,
   email,
   calendar,
+  status,
   onChanged,
   onContinue,
 }: {
   user: string;
   email: string;
   calendar: CalendarInfo | null;
+  status: CalendarStatus;
   onChanged: () => Promise<void>;
   onContinue: () => void;
 }) => {
   const { db } = useContext(FrappeContext) as FrappeConfig;
-  const connected = isConnected(calendar);
+  const connected = status === "connected" || status === "checking";
 
   const savedCalendarId = otherCalendarId(calendar, email);
   const [calendarId, setCalendarId] = useState(savedCalendarId);
@@ -79,13 +82,7 @@ const CalendarStep = ({
             <span className="text-es-base font-medium text-ink-gray-8">Google Calendar</span>
             <span className="text-es-sm text-ink-gray-5 truncate">{email}</span>
           </span>
-          {google.waiting ? (
-            <Pill>Waiting for Google</Pill>
-          ) : connected ? (
-            <Pill tone="green">Connected</Pill>
-          ) : (
-            <Pill tone="amber">Not connected</Pill>
-          )}
+          <CalendarStatusPill status={status} waiting={google.waiting} />
         </div>
 
         <div className="h-px bg-outline-gray-1" />
