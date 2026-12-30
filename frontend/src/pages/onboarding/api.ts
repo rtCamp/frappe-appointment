@@ -179,6 +179,8 @@ export interface GroupSummary {
   duration_for_event: number;
   meet_provider: Availability["meeting_provider"];
   members: GroupPerson[];
+  /** Its owner and admins can. */
+  can_edit: boolean;
   upcoming: number;
 }
 

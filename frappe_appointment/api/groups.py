@@ -117,6 +117,7 @@ def get_groups() -> dict:
             "duration_for_event": group.duration_for_event,
             "meet_provider": group.meet_provider,
             "members": people(group),
+            "can_edit": bool(frappe.has_permission(APPOINTMENT_GROUP, "write", doc=group)),
             "upcoming": upcoming_count(group.name),
         }
         if is_mine:
