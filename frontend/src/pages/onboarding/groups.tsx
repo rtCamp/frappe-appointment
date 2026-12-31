@@ -6,8 +6,8 @@ import { Check, Copy, Plus } from "lucide-react";
 
 import { GET_GROUPS, GroupSummary, SessionUser, durationLabel, errorText, groupLink, providerLabel } from "./api";
 import { Frame, FrameNav } from "./frame";
-import { Initial } from "./group-people";
 import { peopleLine } from "./group-utils";
+import { PersonAvatar } from "./person-avatar";
 import { Button, Notice, Pill } from "./ui";
 import { useCopied } from "./use-copied";
 
@@ -65,14 +65,14 @@ const Card = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="flex pl-1.5">
             {group.members.slice(0, 5).map((p) => (
-              <Initial key={p.availability} person={p} ring />
+              <PersonAvatar key={p.availability} person={p} ring />
             ))}
           </span>
           <span className="min-w-0 truncate text-es-sm text-ink-gray-6">{peopleLine(group.members)}</span>
         </div>
       ) : (
         <div className="flex items-center gap-2.5 min-w-0">
-          <Initial person={{ user: group.owner, full_name: group.owner_name }} />
+          <PersonAvatar person={{ user: group.owner, full_name: group.owner_name, user_image: group.owner_image }} />
           <span className="min-w-0 truncate text-es-sm text-ink-gray-6">
             Made by {group.owner_name} · you're {myRow?.is_mandatory ? "required" : "optional"}
           </span>

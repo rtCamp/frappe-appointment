@@ -5,7 +5,6 @@
 import { ComponentType, ReactNode, useContext, useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
-  CalendarDays,
   ChevronDown,
   CircleHelp,
   Clock,
@@ -22,9 +21,10 @@ import {
 import { FrappeConfig, FrappeContext } from "frappe-react-sdk";
 
 import { useTheme } from "@/components/theme-provider";
-import { BASE_ROUTE } from "@/lib/constant";
+import { APP_LOGO, BASE_ROUTE } from "@/lib/constant";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "./api";
+import { PersonAvatar } from "./person-avatar";
 
 const menuItemClass =
   "flex items-center gap-2 h-7 px-2 rounded-lg text-es-base text-ink-gray-8 no-underline bg-transparent border-0 cursor-pointer text-left w-full hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:bg-surface-gray-2";
@@ -72,9 +72,7 @@ const AppMenu = ({ user, onSettings }: { user: SessionUser; onSettings?: () => v
           open ? "bg-surface-gray-3" : "bg-transparent hover:bg-surface-gray-3"
         )}
       >
-        <span className="w-7 h-7 rounded-md grid place-items-center shrink-0 bg-surface-gray-10 text-ink-base">
-          <CalendarDays className="w-4 h-4" aria-hidden="true" />
-        </span>
+        <img src={APP_LOGO} alt="" className="w-7 h-7 shrink-0" />
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="text-es-base font-medium text-ink-gray-8">Appointments</span>
           <span className="text-es-sm text-ink-gray-6 truncate">{user.fullName}</span>
@@ -89,9 +87,7 @@ const AppMenu = ({ user, onSettings }: { user: SessionUser; onSettings?: () => v
           className="absolute z-20 top-[46px] left-2 w-[232px] p-1 rounded-xl bg-surface-elevation-2 shadow-es-2xl flex flex-col"
         >
           <div className="flex items-center gap-2 p-2">
-            <span className="w-7 h-7 rounded-full grid place-items-center shrink-0 bg-surface-blue-2 text-ink-blue-7 text-es-sm font-medium">
-              {user.fullName[0]?.toUpperCase()}
-            </span>
+            <PersonAvatar person={{ user: user.name, full_name: user.fullName, user_image: user.image }} />
             <span className="min-w-0 flex flex-col gap-0.5">
               <span className="text-es-base font-medium text-ink-gray-8 truncate">{user.fullName}</span>
               <span className="text-es-sm text-ink-gray-5 truncate">{user.email}</span>

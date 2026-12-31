@@ -26,10 +26,11 @@ import {
   groupLink,
   providerLabel,
 } from "./api";
+import { PersonAvatar } from "./person-avatar";
 import { WHOLE_NUMBER, daysLabel } from "./booking-rules";
 import { fieldClass } from "./form-fields";
 import { Frame, FrameNav } from "./frame";
-import { Initial, PeopleList } from "./group-people";
+import { PeopleList } from "./group-people";
 import { Button, LinkBar, Notice, Switch } from "./ui";
 
 const Section = ({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) => (
@@ -132,7 +133,7 @@ const Bookings = ({ user, group, people }: { user: SessionUser; group: string; p
             </span>
             <span className="flex pl-1.5">
               {peopleInBooking(b, people).map((p) => (
-                <Initial key={p.availability} person={p} size="sm" ring />
+                <PersonAvatar key={p.availability} person={p} size="sm" ring />
               ))}
             </span>
           </div>
